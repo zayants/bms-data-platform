@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type WheelEvent as ReactWheelEvent } from "react";
 import QRCode from "qrcode";
 import {
-  Activity, AlertTriangle, BatteryCharging, BatteryMedium, BrainCircuit, Cable, CheckCircle2,
+  Activity, AlertTriangle, BatteryCharging, BatteryMedium, BookOpen, BrainCircuit, Cable, CheckCircle2,
   ChartNoAxesCombined, Clock3, Gauge, Languages, LayoutDashboard, ListTree, Maximize2, Minimize2,
   Database, Download, EyeOff, Microscope, Moon, Pencil, PlugZap, Radio, RefreshCw, ScanSearch, Settings2, ShieldCheck, SlidersHorizontal, Smartphone, Sun, Thermometer, Trash2, Unplug, Waves, Zap,
 } from "lucide-react";
@@ -31,14 +31,25 @@ import { deleteCachedBattery, exportHistoryDatabaseSql, listCacheMeta, readCache
 import { GATEWAY_COMPATIBILITY_ID, type GatewayCompatibilityIssue } from "./apiCompatibility";
 import { comparePulseResistanceTests, pulseTestsComparable } from "./pulseResistanceDiagnostics";
 import { historyPaths, historyContinuity } from "./historyGaps";
+import { HistoryPeriodSummaryPanel } from "./HistoryPeriodSummaryPanel";
+import { PeriodComparisonPanel } from "./PeriodComparisonPanel";
+import { LimitingCellsPanel } from "./LimitingCellsPanel";
+import { MosShutdownPanel } from "./MosShutdownPanel";
+import { BalanceEffectivenessPanel } from "./BalanceEffectivenessPanel";
+import { CellTrendPanel } from "./CellTrendPanel";
+import { IdleVoltageDriftPanel } from "./IdleVoltageDriftPanel";
+import { DiagnosticDataQualityPanel } from "./DiagnosticDataQualityPanel";
+import { RELEASE_DOWNLOAD_FILES, RELEASE_DOWNLOAD_URL } from "./releaseDownloads";
+import { UserGuideEntry, UserGuidePage } from "./UserGuidePage";
+import { guideLabels } from "./userGuide";
 
 const makeId = () => typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
   ? crypto.randomUUID()
   : `id-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 import type { ChargeSessionRecord, ConnectionHistoryEvent, ConnectionState, GatewaySnapshot, HistoryPoint, HistoryResponse, MonitorEvent, PulseResistanceTestResult, PulseResistanceTestStatus, SocBoundaryEvent } from "./types";
-import { loadChartSettings, saveChartSettings, THRESHOLD_BOUNDS, thresholdValidationIssue, validThresholdLimits, type BmsThresholdId, type ChartDisplaySettings, type HistorySectionVisibility, type IndividualChartMetric, type ThresholdMetric } from "./chartSettings";
+import { loadChartSettings, saveChartSettings, THRESHOLD_BOUNDS, thresholdValidationIssue, useCompactEventMarkers, validThresholdLimits, type BmsThresholdId, type ChartDisplaySettings, type HistorySectionVisibility, type IndividualChartMetric, type ThresholdMetric } from "./chartSettings";
 
-type Page = "overview" | "batteries" | "history" | "functions" | "events" | "connection" | "settings";
+type Page = "overview" | "batteries" | "history" | "functions" | "events" | "connection" | "settings" | "guide";
 type AppTheme = "light" | "dark";
 type IconType = typeof Activity;
 type DiagnosticSettings = { showAdvanced: boolean; showGattCodes: boolean };
@@ -88,6 +99,8 @@ function monitorEventText(event: MonitorEvent, t: ReturnType<typeof translator>)
 
 function App() {
   const [page, setPage] = useState<Page>("overview");
+  const [guideReturnPage, setGuideReturnPage] = useState<Page>("settings");
+  const openGuide = () => { if (page !== "guide") setGuideReturnPage(page); setPage("guide"); };
   const [language, setLanguage] = useState<Language>(() => {
     const saved = localStorage.getItem("bms-language");
     return languages.some(([code]) => code === saved) ? saved as Language : systemLanguage();
@@ -254,22 +267,23 @@ function App() {
 
     <main className="workspace">
       <header className="topbar">
-        <div><div className="eyebrow device-name">{snapshot?.deviceName || "JK / JIKONG BMS"}</div><h1>{nav.find(([id]) => id === page)?.[2]}</h1></div>
-        <div className={`live-pill ${connectionState}`}><span className="pulse"/>{stateLabel}<small>{snapshot?.ageMs != null ? `${Math.round(snapshot.ageMs / 100) / 10}s` : "—"}</small></div>
+        <div><div className="eyebrow device-name">{snapshot?.deviceName || "JK / JIKONG BMS"}</div><h1>{page === "guide" ? guideLabels[language].title : nav.find(([id]) => id === page)?.[2]}</h1></div>
+        <div className="guide-topbar-actions"><button type="button" className="guide-open-button" onClick={openGuide} aria-label={guideLabels[language].open} title={guideLabels[language].open}><BookOpen size={20}/></button><div className={`live-pill ${connectionState}`}><span className="pulse"/>{stateLabel}<small>{snapshot?.ageMs != null ? `${Math.round(snapshot.ageMs / 100) / 10}s` : "—"}</small></div></div>
       </header>
       {connectionState !== "live" && (snapshot || historySync.deviceKey) && <StaleDataBanner t={t}/>}
       {newBatteryAddress&&<section className="new-battery-banner" role="status"><BatteryMedium/><div><strong>{t("newBatteryDetected")}</strong><span>{snapshot?.deviceName||"JK BMS"} · {newBatteryAddress}</span><small>{t("newBatteryDetectedHint")}</small></div><button type="button" onClick={acknowledgeNewBattery}>{t("understood")}</button></section>}
       {!compatibilityIssue&&showHistorySyncBanner&&historySync.status!=="idle"&&historySync.status!=="complete"&&<HistorySyncBanner state={historySync} t={t}/>}
 
       {compatibilityIssue && page === "connection" && <CompatibilityBlock issue={compatibilityIssue} t={t}/>}
-      {compatibilityIssue && page !== "connection" ? <CompatibilityBlock issue={compatibilityIssue} t={t} onOpenConnection={()=>setPage("connection")}/> : <>
-        {page === "overview" && <Overview snapshot={snapshot} t={t} cellStats={cellStats}/>}
+      {compatibilityIssue && page !== "connection" && page !== "guide" ? <CompatibilityBlock issue={compatibilityIssue} t={t} onOpenConnection={()=>setPage("connection")}/> : <>
+        {page === "guide" && <UserGuidePage language={language} onBack={()=>setPage(guideReturnPage)}/>}
+        {page === "overview" && <Overview snapshot={snapshot} t={t} cellStats={cellStats} live={connectionState === "live"}/>}
         {page === "batteries" && <BatteryProfilesPage snapshot={snapshot} t={t} language={language} onOpenHistory={(deviceKey)=>{localStorage.setItem(HISTORY_SELECTED_BATTERY_KEY,deviceKey);setPage("history");}}/>}
         {page === "history" && <HistoryPage gatewayUrl={gatewayUrl} gatewayEvents={events} t={t} language={language} snapshot={snapshot} cellStats={cellStats} chartSettings={chartSettings} setChartSettings={setChartSettings}/>}
         {page === "functions" && <FunctionsPage t={t} diagnosticSettings={diagnosticSettings} setDiagnosticSettings={setDiagnosticSettings} gatewayUrl={gatewayUrl} snapshot={snapshot}/>}
         {page === "events" && <EventsPage events={events} chargeSessions={chargeSessions} snapshot={snapshot} t={t} acknowledgedAlarmKey={acknowledgedAlarmKey} onAcknowledge={(key)=>setAcknowledgedAlarmKey(key)} onClearEvents={()=>setEvents([])} onClearChargeSessions={()=>{const now=Date.now();localStorage.setItem("bms-charge-sessions-reset-at",String(now));setChargeSessionsResetAt(now);}}/>}
         {page === "connection" && <ConnectionPage t={t} gatewayUrl={gatewayUrl} draftUrl={draftUrl} setDraftUrl={setDraftUrl} connect={connect} language={language} state={connectionState} snapshot={snapshot} showGattCodes={diagnosticSettings.showGattCodes}/>}
-        {page === "settings" && <GraphSettingsPage t={t} settings={chartSettings} setSettings={setChartSettings} snapshot={snapshot} language={language} setLanguage={setLanguage} theme={theme} setTheme={setTheme} gatewayUrl={gatewayUrl}/>}
+        {page === "settings" && <GraphSettingsPage t={t} settings={chartSettings} setSettings={setChartSettings} snapshot={snapshot} language={language} setLanguage={setLanguage} theme={theme} setTheme={setTheme} gatewayUrl={gatewayUrl} onOpenGuide={openGuide}/>}
       </>}
     </main>
   </div>;
@@ -288,18 +302,28 @@ function CompatibilityBlock({ issue, t, onOpenConnection }: { issue: GatewayComp
           <div><dt>{t("phoneVersion")}</dt><dd>{issue.gatewayVersion ?? "—"}</dd></div>
           <div><dt>{t("compatibilityProtocol")}</dt><dd>{issue.received ?? "—"} / {GATEWAY_COMPATIBILITY_ID}</dd></div>
         </dl>
+        <div className="compatibility-downloads">
+          <strong>{t("compatibilityDownloadTitle")}</strong>
+          <ul>
+            <li><span>{t("compatibilityPhoneFile")}</span><code>{RELEASE_DOWNLOAD_FILES.phone}</code></li>
+            <li><span>{t("compatibilityComputerFile")}</span><code>{RELEASE_DOWNLOAD_FILES.computer}</code></li>
+          </ul>
+          <p>{t("compatibilityDownloadHint")}</p>
+          <a className="release-download-button" href={RELEASE_DOWNLOAD_URL} target="_blank" rel="noopener noreferrer">{t("downloadCompatibleRelease")}</a>
+        </div>
         {onOpenConnection && <button onClick={onOpenConnection}><Cable size={18}/>{t("openConnection")}</button>}
       </div>
     </section>
   </div>;
 }
 
-function Overview({ snapshot, t, cellStats }: { snapshot: GatewaySnapshot | null; t: ReturnType<typeof translator>; cellStats: ReturnType<typeof calculateCellStats> }) {
+function Overview({ snapshot, t, cellStats, live }: { snapshot: GatewaySnapshot | null; t: ReturnType<typeof translator>; cellStats: ReturnType<typeof calculateCellStats>; live: boolean }) {
   const [showCellLegendDetails, setShowCellLegendDetails] = useState(false);
   const current = snapshot?.currentA ?? 0;
   const mode = current > .1 ? "charging" : current < -.1 ? "discharging" : "idle";
   const soc = snapshot?.socPercent;
   const alarms = alarmCount(snapshot);
+  const currentStatus = live && snapshot?.connected === true && snapshot.available && !snapshot.stale;
   return <div className="page-content overview-page">
     {!snapshot?.available && <div className="empty-banner"><Radio/><div><strong>{t("noData")}</strong><span>{t("connectionInfo")}</span></div></div>}
     <section className="hero-grid">
@@ -317,11 +341,11 @@ function Overview({ snapshot, t, cellStats }: { snapshot: GatewaySnapshot | null
 
     <section className="metric-grid secondary-metrics">
       <Metric icon={Thermometer} label={t("temp")} value={format(snapshot?.temperatureC, 1, "°C")}/>
-      <Metric icon={Waves} label={t("imbalance")} value={snapshot?.deltaMv == null ? "—" : `${snapshot.deltaMv} mV`} warning={(snapshot?.deltaMv ?? 0) > 20}/>
-      <Metric icon={Activity} label={t("balance")} value={snapshot?.balancing ? "ON" : "OFF"}/>
-      <Metric icon={AlertTriangle} label={t("alarms")} value={`${alarms}`} warning={alarms > 0}/>
-      <Metric icon={BatteryCharging} label={t("chargeSession")} value={format(snapshot?.chargeSessionAh ?? undefined, 2, "Ah")} accent={snapshot?.chargeSessionActive === true}/>
-      <Metric icon={BatteryCharging} label={t("chargeChannel")} value={snapshot?.chargeMosEnabled == null ? "—" : snapshot.chargeMosEnabled ? t("chargeOn") : t("chargeOff")} accent={snapshot?.chargeMosEnabled === true}/>
+      <Metric icon={Waves} label={t("imbalance")} value={snapshot?.deltaMv == null ? "—" : `${snapshot.deltaMv} mV`} warning={currentStatus && (snapshot?.deltaMv ?? 0) > 20}/>
+      <Metric icon={Activity} label={t("balance")} value={currentStatus ? snapshot.balancing ? t("balanceOn") : t("balanceOff") : "—"} state={currentStatus && snapshot.balancing ? "on" : "neutral"}/>
+      <Metric icon={AlertTriangle} label={t("alarms")} value={currentStatus ? `${alarms}` : "—"} warning={currentStatus && alarms > 0} state={!currentStatus ? "neutral" : alarms === 0 ? "on" : undefined}/>
+      <Metric icon={BatteryCharging} label={t("chargeSession")} value={format(snapshot?.chargeSessionAh ?? undefined, 2, "Ah")} state={currentStatus && snapshot.chargeSessionActive ? "on" : "neutral"}/>
+      <Metric icon={BatteryCharging} label={t("chargeChannel")} value={!currentStatus || snapshot.chargeMosEnabled == null ? "—" : snapshot.chargeMosEnabled ? t("chargeOn") : t("chargeOff")} state={currentStatus && snapshot.chargeMosEnabled != null ? snapshot.chargeMosEnabled ? "on" : "off" : "neutral"}/>
     </section>
 
     <section className="panel flow-panel">
@@ -532,6 +556,12 @@ function chartThresholds(settings:ChartDisplaySettings,snapshot:GatewaySnapshot|
 
 function FunctionsPage({t,diagnosticSettings,setDiagnosticSettings,gatewayUrl,snapshot}:{t:ReturnType<typeof translator>;diagnosticSettings:DiagnosticSettings;setDiagnosticSettings:(value:DiagnosticSettings)=>void;gatewayUrl:string;snapshot:GatewaySnapshot|null}) {
   const entries:Array<{icon:IconType;title:string;description:string;available:boolean}>=[
+    {icon:ShieldCheck,title:t("qualityTitle"),description:t("qualityHint"),available:true},
+    {icon:Microscope,title:t("idleDriftTitle"),description:t("idleDriftHint"),available:true},
+    {icon:Microscope,title:t("cellTrendTitle"),description:t("cellTrendHint"),available:true},
+    {icon:Waves,title:t("balanceEffectTitle"),description:t("balanceEffectHint"),available:true},
+    {icon:ShieldCheck,title:t("mosDiagTitle"),description:t("mosDiagHint"),available:true},
+    {icon:Microscope,title:t("limitingCellsTitle"),description:t("limitingCellsHint"),available:true},
     {icon:Gauge,title:t("socBoundaryFunction"),description:t("socBoundaryFunctionHint"),available:true},
     {icon:Activity,title:t("resistanceFunction"),description:t("resistanceFunctionHint"),available:true},
     {icon:Radio,title:t("connectionFunction"),description:t("connectionFunctionHint"),available:true},
@@ -561,15 +591,17 @@ function PulseResistancePanel({t,gatewayUrl,snapshot}:{t:ReturnType<typeof trans
   const [socTolerance,setSocTolerance]=useState(3);
   const [minimumCurrent,setMinimumCurrent]=useState(3);
   const [confirmed,setConfirmed]=useState(false);
+  const [controlCode,setControlCode]=useState("");
   const [requestError,setRequestError]=useState(false);
   useEffect(()=>{
     let active=true;
-    const load=async()=>{try{const next=await fetchPulseResistanceStatus(gatewayUrl,{targetSoc,socTolerance,minimumCurrent});if(active){setStatus(next);setRequestError(false);}}catch{if(active)setRequestError(true);}};
+    const load=async()=>{try{const next=await fetchPulseResistanceStatus(gatewayUrl,{targetSoc,socTolerance,minimumCurrent});if(active){setStatus(next);if(!next.armed)setControlCode("");}}catch{if(active)setRequestError(true);}};
     void load();
     const timer=window.setInterval(load,1200);
     return()=>{active=false;window.clearInterval(timer);};
   },[gatewayUrl,targetSoc,socTolerance,minimumCurrent]);
-  const start=async()=>{setRequestError(false);try{setStatus(await startPulseResistanceTest(gatewayUrl,{targetSoc,socTolerance,minimumCurrent}));}catch(error){const next=(error as {status?:PulseResistanceTestStatus}).status;if(next)setStatus(next);setRequestError(true);}};
+  useEffect(()=>{setControlCode("");setConfirmed(false);},[gatewayUrl]);
+  const start=async()=>{setRequestError(false);try{setStatus(await startPulseResistanceTest(gatewayUrl,{targetSoc,socTolerance,minimumCurrent,controlCode}));setControlCode("");setConfirmed(false);}catch(error){const next=(error as {status?:PulseResistanceTestStatus}).status;if(next)setStatus(next);setRequestError(true);}};
   const cancel=async()=>{setRequestError(false);try{setStatus(await cancelPulseResistanceTest(gatewayUrl));}catch{setRequestError(true);}};
   const readiness=status?pulseStatusText(status.readiness,t):t("pulseStatusUnavailable");
   const result=status?.result;
@@ -586,16 +618,17 @@ function PulseResistancePanel({t,gatewayUrl,snapshot}:{t:ReturnType<typeof trans
         <label><strong>{t("pulseTargetSoc")}</strong><span><input type="number" min="5" max="95" value={targetSoc} onChange={e=>setTargetSoc(Number(e.target.value))}/><b>%</b></span></label>
         <label><strong>{t("pulseSocTolerance")}</strong><span><input type="number" min="1" max="15" value={socTolerance} onChange={e=>setSocTolerance(Number(e.target.value))}/><b>±%</b></span></label>
         <label><strong>{t("pulseMinimumCurrent")}</strong><span><input type="number" min="1" max="100" step="0.5" value={minimumCurrent} onChange={e=>setMinimumCurrent(Number(e.target.value))}/><b>A</b></span></label>
+        <label><strong>{t("pulseControlCode")}</strong><span><input type="text" inputMode="numeric" autoComplete="off" maxLength={8} pattern="[0-9]{8}" value={controlCode} onChange={e=>{setControlCode(e.target.value.replace(/\D/g,"").slice(0,8));setRequestError(false);}} aria-label={t("pulseControlCode")} placeholder="00000000"/></span></label>
       </div>
       <div className="pulse-state">
         <div className={`pulse-state-strip ${status?.armed?"ready":"locked"}`}><strong>{status?.armed?t("pulseArmed"):t("pulseLocked")}</strong><span>{readiness}</span></div>
         <div className="pulse-progress"><i style={{width:`${status?.progressPercent??0}%`}}/></div>
-        <small>{t("pulsePhoneArmHint")}</small>
+        <small>{t("pulsePhoneArmHint")} {t("pulseCodeHint")}</small>
       </div>
     </div>
     <label className="pulse-confirm"><input type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)}/><span>{t("pulseConfirm")}</span></label>
-    {requestError&&<div className="threshold-validation-error">{t("pulseRequestError")}</div>}
-    <div className="pulse-actions"><button type="button" onClick={()=>void start()} disabled={!confirmed||!status?.armed||status.readiness!=="ready"||status.active||snapshot?.connected!==true}>{t("pulseStart")}</button><button type="button" className="secondary" onClick={()=>void cancel()} disabled={!status?.active}>{t("pulseCancel")}</button></div>
+    {requestError&&<div className="threshold-validation-error">{t("pulseCodeError")}</div>}
+    <div className="pulse-actions"><button type="button" onClick={()=>void start()} disabled={!confirmed||!/^[0-9]{8}$/.test(controlCode)||!status?.armed||status.readiness!=="ready"||status.active||snapshot?.connected!==true}>{t("pulseStart")}</button><button type="button" className="secondary" onClick={()=>void cancel()} disabled={!status?.active}>{t("pulseCancel")}</button></div>
     {result&&<div className="pulse-result">
       <div className="pulse-result-summary"><span>{t("pulseCompletedAt")}<strong>{new Date(result.completedAt).toLocaleString()}</strong></span><span>{t("pulseCurrentSequence")}<strong>{result.baselineCurrentA.toFixed(2)} → {result.interruptedCurrentA.toFixed(2)} → {result.restoredCurrentA?.toFixed(2)??"—"} A</strong></span><span>{t("soc")}<strong>{result.socPercent}%</strong></span><span>{t("temp")}<strong>{result.temperatureC.toFixed(1)} °C</strong></span></div>
       <div className="pulse-cell-grid">{result.cells.map(cell=><article className={`pulse-cell ${cell.quality.toLowerCase()}`} key={cell.index}><span>C{cell.index}</span><strong>{cell.estimateMOhm==null?"—":`${cell.estimateMOhm.toFixed(2)} mΩ`}</strong><div className="pulse-cell-edges"><span>{t("pulseOffEdge")}: {cell.fallingEdgeMOhm==null?"—":`${cell.fallingEdgeMOhm.toFixed(2)} mΩ`}</span><span>{t("pulseOnEdge")}: {cell.returnEdgeMOhm==null?"—":`${cell.returnEdgeMOhm.toFixed(2)} mΩ`}</span></div><small>{cell.quality==="HIGH"?t("pulseQualityHigh"):cell.quality==="MEDIUM"?t("pulseQualityMedium"):t("pulseQualityRejected")}</small></article>)}</div>
@@ -760,6 +793,7 @@ function historyPointLimit(period: HistoryPeriod): number {
 
 const HistoryRangeStatus = React.createContext("");
 const HistoryEventWindow = React.createContext({from:0,to:0});
+const CompactEventModeContext = React.createContext(false);
 const BATTERY_ALIASES_KEY="bms-battery-aliases-v1";
 function loadBatteryAliases():Record<string,string>{try{return JSON.parse(localStorage.getItem(BATTERY_ALIASES_KEY)??"{}");}catch{return {};}}
 function batteryDisplayName(profile:HistoryCacheMeta,aliases:Record<string,string>):string{return aliases[profile.deviceKey]?.trim()||profile.deviceName||profile.deviceKey;}
@@ -1005,6 +1039,11 @@ function HistoryPage({gatewayUrl,gatewayEvents,t,language,snapshot,cellStats,cha
   const displayEnd=Math.max(sourcePoints.at(-1)?.timestamp??0,history?.to??0);
   const viewport:TimeViewport={baseFrom:sourcePoints[0]?.timestamp??0,baseTo:displayEnd,from:timeZoom?.from??sourcePoints[0]?.timestamp??0,to:timeZoom?.to??displayEnd,setRange:applyTimeZoom,reset:()=>setTimeZoom(null)};
   const hideHistorySection=(section:keyof HistorySectionVisibility)=>setChartSettings({...chartSettings,historySections:{...chartSettings.historySections,[section]:false}});
+  const showShutdownGraph=(timestamp:number)=>{
+    setChartSettings({...chartSettings,historySections:{...chartSettings.historySections,cellVoltageChart:true}});
+    applyTimeZoom(timestamp-300_000,timestamp+300_000);
+    requestAnimationFrame(()=>document.getElementById("cell-voltage-history")?.scrollIntoView({behavior:"smooth",block:"start"}));
+  };
 
   return <div className={`page-content history-page ${dragSelection?"selecting-time":""}`} onWheel={handleHistoryWheel} onContextMenu={handleChartContextMenu} onPointerDown={handleZoomPointerDown} onPointerMove={handleZoomPointerMove} onPointerUp={handleZoomPointerEnd} onPointerCancel={handleZoomPointerEnd} onDoubleClick={handleChartDoubleClick}>
     {dragSelection&&<div className="time-selection-overlay" style={{left:Math.min(dragSelection.startX,dragSelection.currentX),top:dragSelection.top,width:Math.abs(dragSelection.currentX-dragSelection.startX),height:dragSelection.height}}/>}
@@ -1020,6 +1059,7 @@ function HistoryPage({gatewayUrl,gatewayEvents,t,language,snapshot,cellStats,cha
       <div><span>{t("period")}</span><div className="period-buttons">{HISTORY_PERIODS.map(([id]) =>
         <button key={id} className={period === id ? "selected" : ""} onClick={() => selectPeriod(id)} disabled={loading}>{t(id)}</button>,
       )}</div></div>
+      <div className="event-marker-mode"><span>{t("eventMarkerDisplay")}</span><div className="period-buttons" title={t("eventMarkerHint")}>{(["auto","icons","dots"] as const).map((mode)=><button key={mode} type="button" className={chartSettings.eventMarkerMode===mode?"selected":""} aria-pressed={chartSettings.eventMarkerMode===mode} onClick={()=>setChartSettings({...chartSettings,eventMarkerMode:mode})}>{t(mode==="auto"?"eventMarkerAuto":mode==="icons"?"eventMarkerIcons":"eventMarkerDots")}</button>)}</div></div>
       <div className="history-summary">
         <span>{history?.pointCount ?? 0} {t("points")}</span>
         <span>{history?.sourceCount ?? 0} {t("recordedSamples")}</span>
@@ -1028,10 +1068,18 @@ function HistoryPage({gatewayUrl,gatewayEvents,t,language,snapshot,cellStats,cha
         <button onClick={() => setRefreshToken((value) => value + 1)} disabled={loading}><RefreshCw size={16}/>{t("refresh")}</button>
       </div>
     </section>
+    {chartSettings.historySections.diagnosticDataQuality&&history&&!rangePending&&!rangeEmpty&&!error&&<DiagnosticDataQualityPanel history={history} language={language} t={t} onHide={()=>hideHistorySection("diagnosticDataQuality")}/>}
+    {chartSettings.historySections.idleVoltageDrift&&history&&history.points.length>0&&selectedBatteryKey&&!rangePending&&!rangeEmpty&&!error&&<IdleVoltageDriftPanel key={`idle:${selectedBatteryKey}`} deviceKey={selectedBatteryKey} history={history} language={language} t={t} onHide={()=>hideHistorySection("idleVoltageDrift")}/>}
+    {chartSettings.historySections.cellTrends&&history&&history.points.length>0&&selectedBatteryKey&&!rangePending&&!rangeEmpty&&!error&&<CellTrendPanel key={`trend:${selectedBatteryKey}`} deviceKey={selectedBatteryKey} history={history} language={language} t={t} onHide={()=>hideHistorySection("cellTrends")}/>}
+    {chartSettings.historySections.balanceEffectiveness&&history&&history.points.length>0&&!rangePending&&!rangeEmpty&&!error&&<BalanceEffectivenessPanel history={history} language={language} t={t} onHide={()=>hideHistorySection("balanceEffectiveness")}/>}
+    {chartSettings.historySections.mosShutdowns&&history&&history.points.length>0&&!rangePending&&!rangeEmpty&&!error&&<MosShutdownPanel history={history} settings={historySnapshot?.protectionSettings} language={language} t={t} onHide={()=>hideHistorySection("mosShutdowns")} onShowGraph={showShutdownGraph}/>}
+    {chartSettings.historySections.limitingCells&&history&&history.points.length>0&&!rangePending&&!rangeEmpty&&!error&&<LimitingCellsPanel history={history} settings={historySnapshot?.protectionSettings} language={language} t={t} onHide={()=>hideHistorySection("limitingCells")}/>}
+    {chartSettings.historySections.periodSummary&&history&&history.points.length>0&&!rangePending&&!rangeEmpty&&!error&&<HistoryPeriodSummaryPanel history={history} language={language} t={t} onHide={()=>hideHistorySection("periodSummary")}/>}
+    {chartSettings.historySections.periodComparison&&history&&history.points.length>0&&selectedBatteryKey&&!rangePending&&!rangeEmpty&&!error&&<PeriodComparisonPanel history={history} deviceKey={selectedBatteryKey} gatewayUrl={gatewayUrl} isCurrent={viewingCurrentBattery} language={language} t={t} onHide={()=>hideHistorySection("periodComparison")}/>}
     {loading && points.length === 0 && <div className="history-message"><RefreshCw className="spin"/><span>{t("loadingHistory")}</span></div>}
     {!loading && error && <div className="alarm-banner"><AlertTriangle/><div><strong>{t("historyError")}</strong><span>{normalizeGatewayUrl(gatewayUrl)}</span></div></div>}
     {!loading && !error && points.length === 0 && <div className="history-message"><ChartNoAxesCombined/><span>{t("noHistory")}</span></div>}
-    {points.length > 0 && <HistoryEventWindow.Provider value={{from:viewport.from,to:Math.max(viewport.to,timeZoom?0:Date.now())}}><HistoryRangeStatus.Provider value={rangePending?t("loadingHistory"):rangeEmpty?t("noHistory"):""}>
+    {points.length > 0 && <CompactEventModeContext.Provider value={useCompactEventMarkers(chartSettings.eventMarkerMode,period)}><HistoryEventWindow.Provider value={{from:viewport.from,to:Math.max(viewport.to,timeZoom?0:Date.now())}}><HistoryRangeStatus.Provider value={rangePending?t("loadingHistory"):rangeEmpty?t("noHistory"):""}>
       {chartSettings.historySections.compositeChart&&<><section className="panel chart-composer">
         <div className="composer-heading"><div><strong>{t("visibleCurves")}</strong><span>{t("dragHint")}</span></div>
         </div>
@@ -1044,7 +1092,7 @@ function HistoryPage({gatewayUrl,gatewayEvents,t,language,snapshot,cellStats,cha
       {chartSettings.historySections.cellResistanceChart&&<CellResistanceHistoryChart points={points} connectionEvents={connectionEvents} period={period} setPeriod={selectPeriod} language={language} t={t} viewport={viewport} thresholds={thresholds} chartSettings={chartSettings} setChartSettings={setChartSettings} onHide={()=>hideHistorySection("cellResistanceChart")}/>}
       {visibleIndividualSeries.length>0&&<IndividualHistoryCharts points={points} connectionEvents={connectionEvents} socEvents={socBoundaryEvents} series={visibleIndividualSeries} period={period} setPeriod={selectPeriod} language={language} t={t} viewport={viewport} thresholds={thresholds} protectionSettings={historySnapshot?.protectionSettings} packVoltageRange={packVoltageRange} chartSettings={chartSettings} setChartSettings={setChartSettings} setSeriesColor={setSeriesColor} setSignedColor={setSignedColor}/>}
       {chartSettings.historySections.correlationChart&&<CorrelationChart points={points} title={t("currentPowerCorrelation")} noDataLabel={t("noCorrelationData")} t={t} onHide={()=>hideHistorySection("correlationChart")}/>}
-    </HistoryRangeStatus.Provider></HistoryEventWindow.Provider>}
+    </HistoryRangeStatus.Provider></HistoryEventWindow.Provider></CompactEventModeContext.Provider>}
     {chartSettings.historySections.balanceDiagnostics&&viewingCurrentBattery&&<BalanceDiagnosticsPanel gatewayUrl={gatewayUrl} language={language} t={t} onHide={()=>hideHistorySection("balanceDiagnostics")}/>}
   </div>;
 }
@@ -1125,12 +1173,29 @@ function ChartMarkerLines({markers,x,top,bottom,onPointerDown}:{markers:ChartMar
   return <>{markers.map((marker,index)=>marker.visible&&<g className="chart-marker" key={marker.id}><line x1={x(marker.timestamp)} x2={x(marker.timestamp)} y1={top} y2={bottom}/><rect x={x(marker.timestamp)-12} y={top+2} width="24" height="18" rx="4" onPointerDown={(event)=>{event.stopPropagation();onPointerDown?.(marker.id,event);}}/><text x={x(marker.timestamp)} y={top+15} textAnchor="middle">M{index+1}</text></g>)}</>;
 }
 
+function CompactEventPoint({cx,cy,color,label,left,right,chartHeight,onClick}:{cx:number;cy:number;color:string;label:string;left:number;right:number;chartHeight:number;onClick?:()=>void}) {
+  const [open,setOpen]=useState(false);
+  const tooltipWidth=Math.min(285,right-left-12);
+  const tooltipX=Math.max(left+4,Math.min(right-tooltipWidth-4,cx+12));
+  const tooltipY=cy+100<chartHeight?cy+12:Math.max(4,cy-96);
+  return <g className="compact-event-point" role={onClick?"button":"img"} tabIndex={0} aria-label={label}
+    onPointerEnter={()=>setOpen(true)} onPointerLeave={()=>setOpen(false)} onFocus={()=>setOpen(true)} onBlur={()=>setOpen(false)}
+    onPointerDown={(event)=>event.stopPropagation()} onPointerMove={(event)=>event.stopPropagation()}
+    onClick={()=>{if(onClick)onClick();else setOpen((value)=>!value);}} onKeyDown={(event)=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();if(onClick)onClick();else setOpen((value)=>!value);}}}>
+    <circle cx={cx} cy={cy} r="13" fill="transparent"/>
+    <circle cx={cx} cy={cy} r="5" fill={color} stroke="#fff" strokeWidth="1.5" vectorEffect="non-scaling-stroke"/>
+    {open&&<foreignObject x={tooltipX} y={tooltipY} width={tooltipWidth} height="84" pointerEvents="none"><div className="event-point-tooltip" style={{borderColor:color}}>{label}</div></foreignObject>}
+  </g>;
+}
+
 function ConnectionEventMarkers({events,points,x,yValue,left,right,top,bottom,language,t}:{events:ConnectionHistoryEvent[];points:HistoryPoint[];x:(timestamp:number)=>number;yValue:(point:HistoryPoint)=>number|null|undefined;left:number;right:number;top:number;bottom:number;language:Language;t:ReturnType<typeof translator>}) {
   const eventWindow=React.useContext(HistoryEventWindow);
+  const compact=React.useContext(CompactEventModeContext);
+  const chartHeight=bottom+30;
   if(points.length===0||events.length===0)return null;
   const firstTime=points[0].timestamp,lastTime=points.at(-1)!.timestamp;
+  const usable=points.map((point)=>({point,y:yValue(point)})).filter((item):item is {point:HistoryPoint;y:number}=>Number.isFinite(item.y));
   return <>{events.filter((event)=>event.timestamp>=(eventWindow.from||firstTime)&&event.timestamp<=(eventWindow.to||lastTime)).map((event,index)=>{
-    const usable=points.map((point)=>({point,y:yValue(point)})).filter((item):item is {point:HistoryPoint;y:number}=>Number.isFinite(item.y));
     if(usable.length===0)return null;
     const directional=event.type==="LOST"
       ? [...usable].reverse().find((item)=>item.point.timestamp<=event.timestamp)
@@ -1139,7 +1204,8 @@ function ConnectionEventMarkers({events,points,x,yValue,left,right,top,bottom,la
     const cx=Math.max(left+14,Math.min(right-14,x(anchor.point.timestamp)));
     const cy=Math.max(top+14,Math.min(bottom-14,anchor.y));
     const gateway=event.source==="gateway";
-    const label=`${gateway?t(event.type==="LOST"?"gatewayLinkLost":"gatewayLinkRestored"):t(event.type==="LOST"?"connectionLost":"connectionRestored")} · ${new Date(event.timestamp).toLocaleString(language)}${event.bmsName?` · ${event.bmsName}`:""}`;
+    const label=`${gateway?t(event.type==="LOST"?"gatewayLinkLost":"gatewayLinkRestored"):t(event.type==="LOST"?"connectionLost":"connectionRestored")} · ${new Date(event.timestamp).toLocaleString(language)}${event.bmsName?` · ${event.bmsName}`:""}${event.durationMs!=null?` · ${formatOutageDuration(event.durationMs)}`:""}${event.gattStatus!=null?` · ${t("gattCode")} ${event.gattStatus}`:""}`;
+    if(compact)return <CompactEventPoint key={`${event.timestamp}-${event.type}-${index}`} cx={cx} cy={cy} color={event.type==="LOST"?"var(--red)":"var(--green)"} label={label} left={left} right={right} chartHeight={chartHeight}/>;
     return <g className={`bms-connection-marker ${event.type.toLowerCase()}`} key={`${event.timestamp}-${event.type}-${index}`} role="img" aria-label={label}>
       <title>{label}</title>
       <rect x={cx-13} y={cy-13} width="26" height="26" rx="5"/>
@@ -1150,11 +1216,14 @@ function ConnectionEventMarkers({events,points,x,yValue,left,right,top,bottom,la
 }
 
 function SocBoundaryPointMarkers({events,x,yValue,left,right,top,bottom,language,t}:{events:SocBoundaryEvent[];x:(timestamp:number)=>number;yValue:(event:SocBoundaryEvent)=>number;left:number;right:number;top:number;bottom:number;language:Language;t:ReturnType<typeof translator>}){
+  const compact=React.useContext(CompactEventModeContext);
+  const chartHeight=bottom+30;
   return <>{events.map((event,index)=>{
     const cx=Math.max(left+15,Math.min(right-15,x(event.timestamp)));
     const cy=Math.max(top+15,Math.min(bottom-15,yValue(event)));
     const value=event.socPercent<=1?0:100;
     const label=`${t("socTransition")}: ${event.previousSocPercent.toFixed(0)}% → ${event.socPercent.toFixed(0)}% · ${new Date(event.timestamp).toLocaleString(language)}`;
+    if(compact)return <CompactEventPoint key={`${event.timestamp}-${value}-${index}`} cx={cx} cy={cy} color={value===0?"var(--red)":"var(--green)"} label={label} left={left} right={right} chartHeight={chartHeight}/>;
     return <g className={`soc-boundary-point-marker soc-${value}`} key={`${event.timestamp}-${value}-${index}`} role="img" aria-label={label}>
       <title>{label}</title>
       <rect x={cx-14} y={cy-14} width="28" height="28" rx="5"/>
@@ -1165,6 +1234,8 @@ function SocBoundaryPointMarkers({events,x,yValue,left,right,top,bottom,language
 
 /** A square marker for a real JK Charge MOS transition reported by the BMS. */
 function ChargeChannelMarkers({points,thresholds,x,y,left,right,top,bottom,language,t}:{points:HistoryPoint[];thresholds:ChartThreshold[];x:(timestamp:number)=>number;y:(value:number)=>number;left:number;right:number;top:number;bottom:number;language:Language;t:ReturnType<typeof translator>}) {
+  const compact=React.useContext(CompactEventModeContext);
+  const chartHeight=bottom+30;
   const protection = thresholds.find((threshold) => threshold.id === "bms-cell-ovp");
   const recovery = thresholds.find((threshold) => threshold.id === "bms-cell-ovp-recovery");
   if (points.length < 2 || (!protection && !recovery)) return null;
@@ -1185,6 +1256,7 @@ function ChargeChannelMarkers({points,thresholds,x,y,left,right,top,bottom,langu
     const color = event.active ? "#159447" : "#dd2030";
     const state = event.active ? t("chargeOn") : t("chargeOff");
     const label = `${t("chargeChannel")}: ${state} · ${event.threshold.label} · ${new Date(event.timestamp).toLocaleString(language)}`;
+    if(compact)return <CompactEventPoint key={`charge-channel-${event.timestamp}-${index}`} cx={cx} cy={cy} color={color} label={label} left={left} right={right} chartHeight={chartHeight}/>;
     return <g key={`charge-channel-${event.timestamp}-${index}`} className={`charge-channel-marker ${event.active ? "enabled" : "disabled"}`} role="img" aria-label={label}>
       <title>{label}</title>
       <rect x={cx - 12} y={cy - 12} width="24" height="24" rx="4" fill={color} stroke="#fff" strokeWidth="2" vectorEffect="non-scaling-stroke"/>
@@ -1440,7 +1512,7 @@ function CellVoltageHistoryChart({ points, socEvents, connectionEvents, supportS
     setHoveredIndex(nearest);
   };
 
-  return <article ref={panelRef} className={`panel cell-history-chart ${chartSettings.showCurveShadows?"":"no-curve-shadows"}`}>
+  return <article id="cell-voltage-history" ref={panelRef} className={`panel cell-history-chart ${chartSettings.showCurveShadows?"":"no-curve-shadows"}`}>
     <div className="panel-heading"><span>{t("cellHistory")}</span><div className="chart-heading-actions"><small>{cellCount}S · {t("cellCurves")}</small><button type="button" className="fullscreen-chart-button hide-chart-button" onClick={onHide} title={t("hideChart")} aria-label={`${t("hideChart")}: ${t("cellHistory")}`}><EyeOff/></button><button type="button" className={`fullscreen-chart-button threshold-chart-button ${showThresholdEditor?"active":""}`} onClick={()=>setShowThresholdEditor((value)=>!value)} title={t("thresholdSettings")} aria-label={t("thresholdSettings")}><SlidersHorizontal/></button><button type="button" className="fullscreen-chart-button" onClick={toggleFullscreen} title={isFullscreen?t("exitFullscreen"):t("fullscreen")} aria-label={isFullscreen?t("exitFullscreen"):t("fullscreen")}>{isFullscreen?<Minimize2/>:<Maximize2/>}</button></div></div>
     <FullscreenPeriodPicker period={period} setPeriod={setPeriod} t={t}/>
     <FullscreenTimeNavigator viewport={viewport} language={language} t={t}/>
@@ -1463,7 +1535,15 @@ function CellVoltageHistoryChart({ points, socEvents, connectionEvents, supportS
       {supportPaths.map(({series,path,directionalPaths})=>directionalPaths&&series.directionalColors?<g key={`support-${series.id}`} clipPath={`url(#support-lane-clip-${series.id})`}>{directionalPaths.positive.map((segment,index)=><path key={`positive-${index}`} d={segment.line} fill="none" stroke={series.directionalColors!.positive} strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" className="chart-line composite-line" style={{filter:"none"}}/>)}{directionalPaths.negative.map((segment,index)=><path key={`negative-${index}`} d={segment.line} fill="none" stroke={series.directionalColors!.negative} strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" className="chart-line composite-line" style={{filter:"none"}}/>)}</g>:<path key={`support-${series.id}`} d={path} fill="none" stroke={series.color} strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" className="chart-line composite-line" clipPath={`url(#support-lane-clip-${series.id})`}/>) }
       {activeSupportSeries.map((series,seriesIndex)=><g key={`support-title-${series.id}`} pointerEvents="none"><rect className="lane-title-bg" x={left+7} y={supportTop(seriesIndex)+4} width={Math.min(175,series.title.length*8+18)} height="20" rx="4"/><text className="lane-title" x={left+12} y={supportTop(seriesIndex)+18} fill={seriesColorForValue(series,series.value(points.at(-1)!))}>{series.title}</text></g>)}
       {activeCells[0]!=null&&<ConnectionEventMarkers events={connectionEvents} points={points} x={x} yValue={(point)=>{const value=point.cellsV?.[activeCells[0]];return Number.isFinite(value)?cellY(value!):null;}} left={left} right={width-right} top={top} bottom={top+cellLaneHeight} language={language} t={t}/>}
-      {chartSettings.showSocEvents&&boundaryEvents.filter((event)=>event.timestamp>=firstTime&&event.timestamp<=lastTime).map((event)=><g key={`soc-event-${event.timestamp}`} className={`soc-event-marker ${selectedEventTimestamp===event.timestamp?"selected":""}`} onClick={()=>setSelectedEventTimestamp(event.timestamp)} role="button" tabIndex={0} onKeyDown={(keyboardEvent)=>{if(keyboardEvent.key==="Enter"||keyboardEvent.key===" ")setSelectedEventTimestamp(event.timestamp);}}><line x1={x(event.timestamp)} x2={x(event.timestamp)} y1={top} y2={height-bottom}/><circle cx={x(event.timestamp)} cy={top+12} r="9"/><text x={x(event.timestamp)} y={top+16} textAnchor="middle">{event.socPercent===0?"0":"100"}</text></g>)}
+      {chartSettings.showSocEvents&&boundaryEvents.filter((event)=>event.timestamp>=firstTime&&event.timestamp<=lastTime).map((event)=>{
+        const value=activeCells.map((cell)=>event.cellsV[cell]).find((voltage)=>Number.isFinite(voltage));
+        const cx=Math.max(left+14,Math.min(width-right-14,x(event.timestamp)));
+        const cy=Number.isFinite(value)?Math.max(top+14,Math.min(top+cellLaneHeight-14,cellY(value!))):top+14;
+        const label=`${t("socTransition")}: ${event.previousSocPercent.toFixed(0)}% → ${event.socPercent.toFixed(0)}% · ${new Date(event.timestamp).toLocaleString(language)}`;
+        return useCompactEventMarkers(chartSettings.eventMarkerMode,period)
+          ? <CompactEventPoint key={`soc-event-${event.timestamp}`} cx={cx} cy={cy} color={event.socPercent<=1?"var(--red)":"var(--green)"} label={label} left={left} right={width-right} chartHeight={height} onClick={()=>setSelectedEventTimestamp(event.timestamp)}/>
+          : <g key={`soc-event-${event.timestamp}`} className={`soc-event-marker ${selectedEventTimestamp===event.timestamp?"selected":""}`} onClick={()=>setSelectedEventTimestamp(event.timestamp)} role="button" tabIndex={0} onKeyDown={(keyboardEvent)=>{if(keyboardEvent.key==="Enter"||keyboardEvent.key===" ")setSelectedEventTimestamp(event.timestamp);}}><line x1={x(event.timestamp)} x2={x(event.timestamp)} y1={top} y2={height-bottom}/><circle cx={x(event.timestamp)} cy={top+12} r="9"/><text x={x(event.timestamp)} y={top+16} textAnchor="middle">{event.socPercent===0?"0":"100"}</text></g>;
+      })}
       {hoveredPoint&&<><line className="cursor-line" x1={x(hoveredPoint.timestamp)} x2={x(hoveredPoint.timestamp)} y1={top} y2={height-bottom}/>{activeCells.map((cellIndex)=>{const value=hoveredPoint.cellsV?.[cellIndex];return Number.isFinite(value)?<circle key={cellIndex} cx={x(hoveredPoint.timestamp)} cy={cellY(value!)} r="5" fill={cellColors[cellIndex]} stroke="#fff" strokeWidth="2" vectorEffect="non-scaling-stroke"/>:null;})}{activeSupportSeries.map((series,seriesIndex)=><circle key={series.id} cx={x(hoveredPoint.timestamp)} cy={supportY(series,series.value(hoveredPoint),seriesIndex)} r="5" fill={series.value(hoveredPoint)>=0?series.directionalColors?.positive??series.color:series.directionalColors?.negative??series.color} stroke="#fff" strokeWidth="2" vectorEffect="non-scaling-stroke"/>)}</>}
     </svg>{hoveredPoint&&<div className={`chart-readout cell-readout ${Number(hoveredIndex) > points.length * .65 ? "readout-left" : Number(hoveredIndex) < points.length * .25 ? "readout-right" : "readout-center"}`}><time>{new Date(hoveredPoint.timestamp).toLocaleString(language)}</time>{activeSupportSeries.map((series)=>{const color=seriesColorForValue(series,series.value(hoveredPoint));return <span key={series.id}><i style={{background:color}}/>{series.title}<strong style={{color}}>{series.value(hoveredPoint).toFixed(series.decimals)} {series.unit}</strong></span>;})}{activeCells.map((cellIndex)=>{const value=hoveredPoint.cellsV?.[cellIndex];return Number.isFinite(value)?<span key={cellIndex}><i style={{background:cellColors[cellIndex]}}/>C{cellIndex+1}<strong>{value!.toFixed(3)} V</strong></span>:null;})}</div>}</div>}
     {chartSettings.showSocEvents&&boundaryEvents.length>0&&<SocDiagnosticPanel events={boundaryEvents} selectedEvent={selectedEvent} selectEvent={setSelectedEventTimestamp} language={language} t={t}/>}
@@ -1852,7 +1932,7 @@ function DataExportSettingsPanel({t,gatewayUrl}:{t:ReturnType<typeof translator>
   return <section className="panel data-export-panel"><div className="panel-heading"><span>{t("historyTitle")}</span><small>{t("savedLocally")}</small></div><p>{t("historySectionsHint")}</p><label className="data-export-scope"><span>{t("exportScope")}</span><select value={scope} onChange={(event)=>setScope(event.target.value)}><option value="all">{t("allBatteries")}</option>{profiles.map((profile)=><option key={profile.deviceKey} value={profile.deviceKey}>{batteryDisplayName(profile,aliases)} · {profile.deviceKey}</option>)}</select><small>{scope==="all"?t("exportAllHint"):t("exportSelectedHint")}</small></label><div className="data-export-actions"><button className="database-export-button" onClick={downloadSql} disabled={busy!==null} title={t("databaseExportHint")}><Download size={16}/>{busy==="sql"?t("databaseExporting"):t("databaseExport")}</button><button className="database-export-button" onClick={downloadExcel} disabled={busy!==null} title={t("exportExcel")}><Download size={16}/>{busy==="excel"?t("exportingExcel"):t("exportExcel")}</button></div>{error&&<div className="threshold-validation-error" role="alert">{t("exportFailed")}</div>}</section>;
 }
 
-function GraphSettingsPage({t,settings,setSettings,snapshot,language,setLanguage,theme,setTheme,gatewayUrl}:{t:ReturnType<typeof translator>;settings:ChartDisplaySettings;setSettings:(settings:ChartDisplaySettings)=>void;snapshot:GatewaySnapshot|null;language:Language;setLanguage:(value:Language)=>void;theme:AppTheme;setTheme:(value:AppTheme)=>void;gatewayUrl:string}){
+function GraphSettingsPage({t,settings,setSettings,snapshot,language,setLanguage,theme,setTheme,gatewayUrl,onOpenGuide}:{t:ReturnType<typeof translator>;settings:ChartDisplaySettings;setSettings:(settings:ChartDisplaySettings)=>void;snapshot:GatewaySnapshot|null;language:Language;setLanguage:(value:Language)=>void;theme:AppTheme;setTheme:(value:AppTheme)=>void;gatewayUrl:string;onOpenGuide:()=>void}){
   const [thresholdError,setThresholdError]=useState<string|null>(null);
   const [invalidLimit,setInvalidLimit]=useState<{metric:ThresholdMetric;side:"low"|"high";raw:string}|null>(null);
   const metricRows:Array<[ThresholdMetric,string,string,number]>=[
@@ -1883,6 +1963,7 @@ function GraphSettingsPage({t,settings,setSettings,snapshot,language,setLanguage
   const protection=snapshot?.protectionSettings;
   const voltageSettingsReady=Boolean(protection&&Number.isFinite(protection.soc0VoltageV)&&Number.isFinite(protection.balanceStartVoltageV));
   return <div className="page-content graph-settings-page">
+    <UserGuideEntry language={language} onOpen={onOpenGuide}/>
     <DataExportSettingsPanel t={t} gatewayUrl={gatewayUrl}/>
     <section className="panel setting-panel language-setting-panel"><div className="setting-icon"><Languages/></div><div><h2>{t("language")}</h2><p>{t("languageInfo")}</p><div className="language-grid">{languages.map(([code,label])=><button className={language===code?"selected":""} key={code} onClick={()=>setLanguage(code)}>{language===code&&"✓ "}{label}</button>)}</div></div></section>
     <section className="panel setting-panel theme-setting-panel"><div className="setting-icon">{theme==="dark"?<Moon/>:<Sun/>}</div><div><h2>{t("appearance")}</h2><p>{t("appearanceHint")}</p><div className="theme-toggle-row"><SettingsToggle label={t("darkTheme")} detail={theme==="dark"?t("darkThemeActive"):t("lightThemeActive")} checked={theme==="dark"} onChange={(enabled)=>setTheme(enabled?"dark":"light")}/></div></div></section>
@@ -1912,6 +1993,14 @@ function GraphSettingsPage({t,settings,setSettings,snapshot,language,setLanguage
     </div>:<div className="bms-threshold-empty"><AlertTriangle/><div><strong>{t("bmsThresholdUnavailable")}</strong><span>{t("bmsThresholdUnavailableHint")}</span></div></div>}</section>
     <section className="panel graph-feature-panel history-visibility-panel"><div className="panel-heading"><span>{t("historySections")}</span><small>{t("savedLocally")}</small></div><p className="history-sections-hint">{t("historySectionsHint")}</p><div className="graph-feature-list">
       {([['packVoltageV',t('voltage')],['currentA',t('current')],['chargeCurrentA',t('chargeCurrent')],['dischargeCurrentA',t('dischargeCurrent')],['powerW',t('power')],['socPercent',t('soc')],['temperatureC',t('temp')],['deltaMv',t('imbalance')]] as Array<[IndividualChartMetric,string]>).map(([metric,label])=><SettingsToggle key={metric} label={label} detail={`${t("individualChart")} · ${t("individualChartToggleHint")}`} checked={settings.individualChartVisibility[metric]} onChange={(value)=>setIndividualChart(metric,value)}/>)}
+      <SettingsToggle label={t("periodSummaryTitle")} detail={t("periodSummaryHint")} checked={settings.historySections.periodSummary} onChange={(value)=>setHistorySection("periodSummary",value)}/>
+      <SettingsToggle label={t("limitingCellsTitle")} detail={t("limitingCellsHint")} checked={settings.historySections.limitingCells} onChange={(value)=>setHistorySection("limitingCells",value)}/>
+      <SettingsToggle label={t("mosDiagTitle")} detail={t("mosDiagHint")} checked={settings.historySections.mosShutdowns} onChange={(value)=>setHistorySection("mosShutdowns",value)}/>
+      <SettingsToggle label={t("balanceEffectTitle")} detail={t("balanceEffectHint")} checked={settings.historySections.balanceEffectiveness} onChange={(value)=>setHistorySection("balanceEffectiveness",value)}/>
+      <SettingsToggle label={t("cellTrendTitle")} detail={t("cellTrendHint")} checked={settings.historySections.cellTrends} onChange={(value)=>setHistorySection("cellTrends",value)}/>
+      <SettingsToggle label={t("idleDriftTitle")} detail={t("idleDriftHint")} checked={settings.historySections.idleVoltageDrift} onChange={(value)=>setHistorySection("idleVoltageDrift",value)}/>
+      <SettingsToggle label={t("qualityTitle")} detail={t("qualityHint")} checked={settings.historySections.diagnosticDataQuality} onChange={(value)=>setHistorySection("diagnosticDataQuality",value)}/>
+      <SettingsToggle label={t("periodComparisonTitle")} detail={t("periodComparisonHint")} checked={settings.historySections.periodComparison} onChange={(value)=>setHistorySection("periodComparison",value)}/>
       <SettingsToggle label={t("showLiveCells")} detail={t("showLiveCellsHint")} checked={settings.historySections.liveCells} onChange={(value)=>setHistorySection("liveCells",value)}/>
       <SettingsToggle label={t("showWorkingCurrentDistribution")} detail={t("showWorkingCurrentDistributionHint")} checked={settings.historySections.dischargeCurrentDistribution} onChange={(value)=>setHistorySection("dischargeCurrentDistribution",value)}/>
       <SettingsToggle label={t("operatingPointTitle")} detail={t("showOperatingPointComparisonHint")} checked={settings.historySections.operatingPointCellComparison} onChange={(value)=>setHistorySection("operatingPointCellComparison",value)}/>
@@ -1957,12 +2046,12 @@ function ConnectionPage({ t,gatewayUrl,draftUrl,setDraftUrl,connect,language,sta
   return <div className="page-content settings-grid">
     <section className="panel setting-panel"><div className="setting-icon"><Smartphone/></div><div><h2>{t("connectionTitle")}</h2><p>{t("connectionInfo")}</p><label>{t("gatewayAddress")}</label><div className="input-row"><input value={draftUrl} onChange={e=>setDraftUrl(e.target.value)} onKeyDown={e=>e.key==="Enter"&&connect()} placeholder={t("addressHint")}/><button onClick={connect}><Cable size={18}/>{t("connect")}</button></div><div className={`api-state ${state}`}><Radio size={18}/><span>{t("apiStatus")}</span><strong>{snapshot?.apiVersion ? `${t("detected")} · v${snapshot.apiVersion}` : t("notDetected")}</strong></div></div></section>
     <section className="panel setting-panel computer-access-panel"><div className="setting-icon"><ScanSearch/></div><div><h2>{t("computerAccessTitle")}</h2><p>{t("computerAccessHint")}</p><label>{t("computerAccessAddress")}</label><div className="computer-access-content"><div>{computerUrls.map((url,index)=><div key={url} className={`${index===0?"computer-url":"computer-url alternative"} ${loopback?"loopback":""}`}>{url}</div>)}</div>{computerQr&&<div className="computer-qr"><img src={computerQr} alt={t("computerAccessTitle")} /><code>{computerUrl||"—"}</code></div>}</div>{loopback&&<small className="event-storage-hint">{t("computerAccessLoopback")}</small>}</div></section>
-    <section className="panel about-panel"><ShieldCheck/><div><strong>BMS DATA PLATFORM {APP_VERSION}</strong><span>{t("readOnly")}</span></div></section>
+    <section className="panel about-panel"><ShieldCheck/><div><strong>BMS DATA PLATFORM</strong><span>{t("desktopVersion")}: {APP_VERSION}</span><span>{t("phoneVersion")}: {snapshot?.gatewayVersion ?? "—"}{snapshot && state!=="live" ? ` · ${t("versionLastSeen")}` : ""}</span><span>{state==="offline" || state==="stale" ? t("gatewayConnectionLost") : state==="live" ? t("versionsCompatible") : t("versionWaiting")}</span><span>{t("readOnly")}</span></div></section>
     <ConnectionEventHistory events={connectionEvents} language={language} t={t} showGattCodes={showGattCodes}/>
   </div>;
 }
 
-function Metric({icon:Icon,label,value,accent=false,warning=false}:{icon:IconType;label:string;value:string;accent?:boolean;warning?:boolean}) { return <article className={`metric-card panel ${accent?"accent":""} ${warning?"warning":""}`}><div className="metric-top"><span>{label}</span><Icon size={19}/></div><strong>{value}</strong></article>; }
+function Metric({icon:Icon,label,value,accent=false,warning=false,state}:{icon:IconType;label:string;value:string;accent?:boolean;warning?:boolean;state?:"on"|"off"|"neutral"}) { return <article className={`metric-card panel ${accent?"accent":""} ${warning?"warning":""} ${state?`status-${state}`:""}`}><div className="metric-top"><span>{label}</span><Icon size={19}/></div><strong>{value}</strong></article>; }
 function FlowNode({icon:Icon,title,detail,active=false,className=""}:{icon:IconType;title:string;detail:string;active?:boolean;className?:string}) { return <div className={`flow-node ${className} ${active?"active":""}`}><div><Icon size={26}/></div><strong>{title}</strong><span>{detail}</span></div>; }
 function FlowLine({active,direction,flowDirection,vertical=false,className=""}:{active:boolean;direction:"charge"|"discharge";flowDirection:"left"|"right"|"down";vertical?:boolean;className?:string}) { return <div className={`flow-line ${className} ${vertical?"vertical":""} ${active?`active ${direction} to-${flowDirection}`:""}`}><i/><i/><i/></div>; }
 function CellMini({index,voltage,status,t}:{index:number;voltage:number;status:CellVisualStatus;t:ReturnType<typeof translator>}) {

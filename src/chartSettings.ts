@@ -43,6 +43,14 @@ export type BmsThresholdDisplay = { visible: boolean; color: string };
 export type IndividualChartMetric = "packVoltageV" | "currentA" | "chargeCurrentA" | "dischargeCurrentA" | "powerW" | "socPercent" | "temperatureC" | "deltaMv";
 
 export type HistorySectionVisibility = {
+  diagnosticDataQuality: boolean;
+  idleVoltageDrift: boolean;
+  cellTrends: boolean;
+  balanceEffectiveness: boolean;
+  mosShutdowns: boolean;
+  limitingCells: boolean;
+  periodComparison: boolean;
+  periodSummary: boolean;
   liveCells: boolean;
   dischargeCurrentDistribution: boolean;
   operatingPointCellComparison: boolean;
@@ -61,6 +69,7 @@ export type ChartDisplaySettings = {
   customThresholdVisibility: Record<ThresholdMetric, boolean>;
   showThresholdLabels: boolean;
   showSocEvents: boolean;
+  eventMarkerMode: "auto" | "icons" | "dots";
   showCurveShadows: boolean;
   symmetricBidirectionalScale: boolean;
   historySections: HistorySectionVisibility;
@@ -68,6 +77,10 @@ export type ChartDisplaySettings = {
   customThresholds: Record<ThresholdMetric, ThresholdLimits>;
   customThresholdColors: Record<ThresholdMetric, ThresholdColors>;
 };
+
+export function useCompactEventMarkers(mode: ChartDisplaySettings["eventMarkerMode"], period: string): boolean {
+  return mode === "dots" || (mode === "auto" && (period === "week" || period === "month" || period === "year"));
+}
 
 export const CHART_SETTINGS_STORAGE_KEY = "bms-chart-display-settings-v1";
 
@@ -84,6 +97,7 @@ export const DEFAULT_CHART_SETTINGS: ChartDisplaySettings = {
     "charge-current": { visible: true, color: "#0e8e55" }, "discharge-current": { visible: true, color: "#d80712" },
   },
   showCustomThresholds: false,
+  eventMarkerMode: "auto",
   customThresholdVisibility: {
     cellVoltageV: false,
     packVoltageV: false,
@@ -99,6 +113,14 @@ export const DEFAULT_CHART_SETTINGS: ChartDisplaySettings = {
   showCurveShadows: true,
   symmetricBidirectionalScale: true,
   historySections: {
+    diagnosticDataQuality: true,
+    idleVoltageDrift: true,
+    cellTrends: true,
+    balanceEffectiveness: true,
+    mosShutdowns: true,
+    limitingCells: true,
+    periodComparison: true,
+    periodSummary: true,
     liveCells: true,
     dischargeCurrentDistribution: true,
     operatingPointCellComparison: true,
@@ -195,6 +217,7 @@ export function normalizeChartSettings(value: unknown): ChartDisplaySettings {
     customThresholdVisibility,
     showThresholdLabels: candidate.showThresholdLabels !== false,
     showSocEvents: candidate.showSocEvents !== false,
+    eventMarkerMode: candidate.eventMarkerMode === "icons" || candidate.eventMarkerMode === "dots" ? candidate.eventMarkerMode : "auto",
     showCurveShadows: candidate.showCurveShadows !== false,
     symmetricBidirectionalScale: candidate.symmetricBidirectionalScale !== false,
     historySections,

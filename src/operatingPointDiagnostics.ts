@@ -51,7 +51,8 @@ export function selectComparableCellSnapshots(
 
   const candidates = source.flatMap((point) => {
     const cells = finiteCells(point);
-    if (!cells || !Number.isFinite(point.timestamp) || point.currentA >= -0.2) return [];
+    if (!cells || ![point.timestamp, point.currentA, point.socPercent].every(Number.isFinite) || point.currentA >= -0.2) return [];
+    if (settings.temperatureFilterEnabled && !Number.isFinite(point.temperatureC)) return [];
     const currentError = Math.abs(Math.abs(point.currentA) - targetMagnitude);
     const socError = Math.abs(point.socPercent - settings.targetSocPercent);
     const temperatureError = Math.abs(point.temperatureC - settings.targetTemperatureC);

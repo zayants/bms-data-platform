@@ -40,6 +40,15 @@ describe("selectComparableCellSnapshots", () => {
     expect(selectComparableCellSnapshots([point(1, -5, 75, 40)], { ...settings, temperatureFilterEnabled: false }).snapshots).toHaveLength(1);
   });
 
+  it("rejects missing required readings but permits missing temperature when its filter is off", () => {
+    for (const invalid of [point(1,NaN),point(1,-5,NaN),point(1,-5,75,NaN)]) {
+      expect(selectComparableCellSnapshots([invalid],settings).snapshots).toHaveLength(0);
+    }
+    const result=selectComparableCellSnapshots([point(1,-5,75,NaN)],{...settings,temperatureFilterEnabled:false});
+    expect(result.snapshots).toHaveLength(1);
+    expect(Number.isFinite(result.snapshots[0].score)).toBe(true);
+  });
+
   it("calculates cell deviation from the pack median", () => {
     const result = selectComparableCellSnapshots([point(1)], settings);
     expect(result.snapshots[0].deviationsMv).toEqual([0, 10, -10, 0]);

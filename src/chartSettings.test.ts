@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_CHART_SETTINGS, loadChartSettings, normalizeChartSettings, saveChartSettings, thresholdValidationIssue, validThresholdLimits } from "./chartSettings";
+import { DEFAULT_CHART_SETTINGS, loadChartSettings, normalizeChartSettings, saveChartSettings, thresholdValidationIssue, useCompactEventMarkers, validThresholdLimits } from "./chartSettings";
 
 describe("chart settings", () => {
   it("uses safe defaults for missing or malformed settings", () => {
@@ -56,5 +56,16 @@ describe("chart settings", () => {
     const settings = { ...DEFAULT_CHART_SETTINGS, showCustomThresholds: true };
     saveChartSettings(settings, storage);
     expect(loadChartSettings(storage)).toEqual(settings);
+  });
+
+  it("uses compact event points on long periods and preserves the user's override", () => {
+    expect(normalizeChartSettings({}).eventMarkerMode).toBe("auto");
+    expect(normalizeChartSettings({ eventMarkerMode: "unknown" }).eventMarkerMode).toBe("auto");
+    expect(normalizeChartSettings({ eventMarkerMode: "dots" }).eventMarkerMode).toBe("dots");
+    expect(useCompactEventMarkers("auto", "day")).toBe(false);
+    expect(useCompactEventMarkers("auto", "week")).toBe(true);
+    expect(useCompactEventMarkers("auto", "year")).toBe(true);
+    expect(useCompactEventMarkers("icons", "year")).toBe(false);
+    expect(useCompactEventMarkers("dots", "hour")).toBe(true);
   });
 });

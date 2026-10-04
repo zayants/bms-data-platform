@@ -2,7 +2,7 @@
 
 Read-only monitoring for JK/Jikong BMS. An Android phone works as the Bluetooth gateway and local logger; the Windows dashboard provides a large-screen view, history and diagnostics over the local Wi-Fi network.
 
-**Latest release: 0.7.38** · [Download APK and Windows package](https://github.com/zayants/bms-data-platform/releases/tag/v0.7.38) · [English user manual (PDF)](docs/manuals/BMS_Data_Platform_User_Manual_EN_v0.7.35.pdf) · [Русское руководство (PDF)](docs/manuals/BMS_Data_Platform_User_Manual_RU_v0.7.35.pdf)
+**Latest release: 0.7.44** · [Download APK and Windows package](https://github.com/zayants/bms-data-platform/releases/tag/v0.7.44) · [English user manual (PDF)](docs/manuals/BMS_Data_Platform_User_Manual_EN_v0.7.35.pdf) · [Русское руководство (PDF)](docs/manuals/BMS_Data_Platform_User_Manual_RU_v0.7.35.pdf)
 
 ![Desktop overview](screenshots/desktop-overview.png)
 
@@ -12,8 +12,8 @@ The phone stays near the battery, maintains the BLE connection, and records tele
 
 ## Included
 
-- **BMS Gateway 0.4.11 (Android 8.0+)** — BMS scanning and manual selection, live telemetry, automatic reconnect, up to 32 cells, local history, CSV export, local Wi-Fi API and separately armed active-test records.
-- **BMS Data Platform 0.7.38 (Windows x64)** — overview, energy flow, configurable history charts, incremental phone-to-PC history synchronisation, separate local battery profiles and long-term cell diagnostics.
+- **BMS Gateway 0.4.13 (Android 8.0+)** — BMS scanning and manual selection, live telemetry, automatic reconnect, up to 32 cells, local history, CSV export, local Wi-Fi API and separately armed active-test records.
+- **BMS Data Platform 0.7.44 (Windows x64)** — overview, energy flow, configurable history charts, incremental phone-to-PC history synchronisation, separate local battery profiles and long-term cell diagnostics.
 - Complete English, Ukrainian and Russian interfaces.
 
 ## Screenshots
@@ -44,13 +44,15 @@ Normal monitoring is read-only and never changes BMS protection parameters. A se
 
 ## Downloads
 
-New in 0.7.38 / Gateway 0.4.11: separate battery history profiles, two temperature sensors, battery-specific exports, clearer cell-chart colours and strict desktop/gateway compatibility checks. See the [bilingual release notes](release-notes-0.7.38.md). The [read-only external monitoring API](docs/MONITORING-API.md) remains available.
+New in 0.7.44 / Gateway 0.4.13: a built-in guide covering 38 features in English, Ukrainian and Russian; period summaries/comparisons; limiting-cell, MOS-shutdown, balancing-session, cell-trend and idle-drift analysis; diagnostic data quality; clearer compatibility warnings. See the [bilingual release notes](release-notes-0.7.44.md). The [read-only external monitoring API](docs/MONITORING-API.md) remains available.
 
-- [Android Gateway 0.4.11 APK](https://github.com/zayants/bms-data-platform/releases/download/v0.7.38/BMS-Gateway-0.4.11-Android.apk)
-- [Windows Monitor 0.7.38 x64](https://github.com/zayants/bms-data-platform/releases/download/v0.7.38/BMS-Data-Platform-0.7.38-Windows-x64.zip)
+The current guide is available inside Settings or from the book button, and as text in [English](docs/FEATURES_AND_USAGE_EN_v0.7.44.md), [Українська](docs/FEATURES_AND_USAGE_UK_v0.7.44.md) and [Русский](docs/FEATURES_AND_USAGE_RU_v0.7.44.md). The illustrated PDF manuals below cover 0.7.35, not all newly added features.
+
+- [Android Gateway 0.4.13 APK](https://github.com/zayants/bms-data-platform/releases/download/v0.7.44/BMS-Gateway-0.4.13-Android.apk)
+- [Windows Monitor 0.7.44 x64](https://github.com/zayants/bms-data-platform/releases/download/v0.7.44/BMS-Data-Platform-0.7.44-Windows-x64.zip)
 - [English user manual (PDF)](docs/manuals/BMS_Data_Platform_User_Manual_EN_v0.7.35.pdf)
 - [Russian user manual (PDF)](docs/manuals/BMS_Data_Platform_User_Manual_RU_v0.7.35.pdf)
-- [All release files](https://github.com/zayants/bms-data-platform/releases/tag/v0.7.38)
+- [All release files](https://github.com/zayants/bms-data-platform/releases/tag/v0.7.44)
 
 ---
 
@@ -58,14 +60,16 @@ New in 0.7.38 / Gateway 0.4.11: separate battery history profiles, two temperatu
 
 **BMS Data Platform** — система мониторинга JK/Jikong BMS только для чтения. Телефон находится рядом с аккумулятором, поддерживает Bluetooth-связь и записывает историю. Компьютер, планшет или телевизор в той же Wi-Fi-сети отображает данные через браузер или Windows-монитор.
 
-**Последняя версия: 0.7.38** · [Скачать APK и Windows-архив](https://github.com/zayants/bms-data-platform/releases/tag/v0.7.38) · [Полное руководство на русском (PDF)](docs/manuals/BMS_Data_Platform_User_Manual_RU_v0.7.35.pdf) · [English manual (PDF)](docs/manuals/BMS_Data_Platform_User_Manual_EN_v0.7.35.pdf)
+**Последняя версия: 0.7.44** · [Скачать APK и Windows-архив](https://github.com/zayants/bms-data-platform/releases/tag/v0.7.44) · [Полное руководство на русском (PDF)](docs/manuals/BMS_Data_Platform_User_Manual_RU_v0.7.35.pdf) · [English manual (PDF)](docs/manuals/BMS_Data_Platform_User_Manual_EN_v0.7.35.pdf)
 
 ### Возможности
 
-Новое в 0.7.38 / Gateway 0.4.11: отдельная история для каждого аккумулятора, два датчика температуры, выбор аккумулятора при экспорте, пояснение цветов графика ячеек и проверка совместимости частей программы. [Подробное описание изменений](release-notes-0.7.38.md). [API внешнего мониторинга только для чтения](docs/MONITORING-API.md) сохранён.
+Новое в 0.7.44 / Gateway 0.4.13: встроенное руководство по 38 функциям на трёх языках; сводка и сравнение периодов; анализ предельных ячеек, отключений MOS, результатов балансировки, трендов и дрейфа при простое; качество диагностических данных и понятные предупреждения о несовместимости. [Подробное описание изменений](release-notes-0.7.44.md). [API внешнего мониторинга только для чтения](docs/MONITORING-API.md) сохранён.
 
-- **BMS Gateway 0.4.11 для Android 8.0+** — поиск и ручной выбор BMS, текущие параметры, автопереподключение, до 32 ячеек, локальная история, экспорт CSV, локальный Wi-Fi API и отдельно разрешаемые активные тесты.
-- **BMS Data Platform 0.7.38 для Windows x64** — обзор батареи, поток энергии, графики истории, дозагрузка данных с телефона, отдельные профили аккумуляторов и долговременная диагностика ячеек.
+Актуальное руководство открывается в настройках или кнопкой с книгой. Текстовые версии: [Русский](docs/FEATURES_AND_USAGE_RU_v0.7.44.md), [Українська](docs/FEATURES_AND_USAGE_UK_v0.7.44.md), [English](docs/FEATURES_AND_USAGE_EN_v0.7.44.md). PDF ниже подготовлены для 0.7.35 и не описывают все новые функции.
+
+- **BMS Gateway 0.4.13 для Android 8.0+** — поиск и ручной выбор BMS, текущие параметры, автопереподключение, до 32 ячеек, локальная история, экспорт CSV, локальный Wi-Fi API и отдельно разрешаемые активные тесты.
+- **BMS Data Platform 0.7.44 для Windows x64** — обзор батареи, поток энергии, графики истории, дозагрузка данных с телефона, отдельные профили аккумуляторов и долговременная диагностика ячеек.
 - Полностью переведённые интерфейсы: русский, английский и украинский.
 
 ### Подключение
@@ -82,10 +86,10 @@ New in 0.7.38 / Gateway 0.4.11: separate battery history profiles, two temperatu
 
 ### Скачать
 
-- [APK для телефона 0.4.11](https://github.com/zayants/bms-data-platform/releases/download/v0.7.38/BMS-Gateway-0.4.11-Android.apk)
-- [Windows-монитор 0.7.38 x64](https://github.com/zayants/bms-data-platform/releases/download/v0.7.38/BMS-Data-Platform-0.7.38-Windows-x64.zip)
+- [APK для телефона 0.4.13](https://github.com/zayants/bms-data-platform/releases/download/v0.7.44/BMS-Gateway-0.4.13-Android.apk)
+- [Windows-монитор 0.7.44 x64](https://github.com/zayants/bms-data-platform/releases/download/v0.7.44/BMS-Data-Platform-0.7.44-Windows-x64.zip)
 - [Полное руководство на русском (PDF)](docs/manuals/BMS_Data_Platform_User_Manual_RU_v0.7.35.pdf)
 - [Полное руководство на английском (PDF)](docs/manuals/BMS_Data_Platform_User_Manual_EN_v0.7.35.pdf)
-- [Страница релиза](https://github.com/zayants/bms-data-platform/releases/tag/v0.7.38)
+- [Страница релиза](https://github.com/zayants/bms-data-platform/releases/tag/v0.7.44)
 
 Проект находится в публичном тестировании. Если ваша BMS не подключается, сообщите модель, прошивку, имя Bluetooth-устройства и версию Android.

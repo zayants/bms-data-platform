@@ -1,10 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   buildHistoryUrl,
   calculateCellStats,
   currentPowerCorrelation,
   isHistoryPointInMode,
   normalizeGatewayUrl,
+  startPulseResistanceTest,
 } from "./gateway";
 import type { HistoryPoint } from "./types";
 
@@ -31,8 +32,27 @@ describe("normalizeGatewayUrl", () => {
 describe("buildHistoryUrl", () => {
   it("creates a bounded read-only history request", () => {
     expect(buildHistoryUrl("192.168.0.188:8765/", 1000, 2000, 9000)).toBe(
-      "http://192.168.0.188:8765/api/v1/history?from=1000&to=2000&maxPoints=5000&clientApi=2",
+      "http://192.168.0.188:8765/api/v1/history?from=1000&to=2000&maxPoints=5000&clientApi=3&clientVersion=0.7.44",
     );
+  });
+});
+
+describe("active test authorization", () => {
+  it("sends the one-time code in a header, never in the URL", async () => {
+    const originalFetch = globalThis.fetch;
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ active: true }) });
+    globalThis.fetch = fetchMock;
+    try {
+      await startPulseResistanceTest("http://phone:8765", {
+        targetSoc: 50, socTolerance: 3, minimumCurrent: 3, controlCode: "12345678",
+      });
+      const [url, options] = fetchMock.mock.calls[0];
+      expect(url).toContain("clientApi=3");
+      expect(url).not.toContain("12345678");
+      expect(options.headers["X-BMS-Control-Code"]).toBe("12345678");
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
   });
 });
 

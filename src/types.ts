@@ -120,6 +120,8 @@ export type ConnectionHistoryEvent = {
 };
 
 export type HistoryResponse = {
+  periodCellDiagnostics?: import("./periodComparison").PeriodCellDiagnostics;
+  periodSummary?: import("./historyPeriodSummary").HistoryPeriodSummary;
   apiVersion: number;
   from: number;
   to: number;

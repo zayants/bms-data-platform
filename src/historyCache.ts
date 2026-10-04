@@ -1,4 +1,7 @@
 import type { ChargeSessionRecord, ConnectionHistoryEvent, HistoryPoint, HistoryResponse, SocBoundaryEvent } from "./types";
+import { createHistorySummary } from "./historyPeriodSummary";
+import {createPeriodCellDiagnostics} from "./periodComparison";
+import type {OperatingPointSettings} from "./operatingPointDiagnostics";
 
 const DATABASE_NAME = "bms-data-platform-history";
 const DATABASE_VERSION = 1;
@@ -156,7 +159,11 @@ async function readRange<T>(storeName: string, indexName: string, deviceKey: str
   return await requestResult(index.getAll(IDBKeyRange.bound([deviceKey, from], [deviceKey, to]))) as T[];
 }
 
-export async function readCachedHistory(deviceKey: string, from: number, to: number, maxPoints: number): Promise<HistoryResponse> {
+export async function readCachedHistory(deviceKey: string, from: number, to: number, maxPoints: number,comparisonSettings?:OperatingPointSettings): Promise<HistoryResponse> {
+  // Include earlier losses so an outage crossing the start is counted correctly.
+  const connectionRows=await readRange<ConnectionRow>("connectionEvents","deviceTimestamp",deviceKey,0,to);
+  const summary=createHistorySummary(from,to,connectionRows);
+  const cellDiagnostics=comparisonSettings?createPeriodCellDiagnostics(from,to,connectionRows,comparisonSettings):null;
   const database = await openDatabase();
   const transaction = database.transaction("points", "readonly");
   const index = transaction.objectStore("points").index("deviceTimestamp");
@@ -173,20 +180,23 @@ export async function readCachedHistory(deviceKey: string, from: number, to: num
       if (!cursor) { resolve(); return; }
       const row = cursor.value as PointRow;
       const { id: _id, deviceKey: _deviceKey, ...point } = row;
+      summary.add(point);
+      cellDiagnostics?.add(point);
       buckets.set(Math.floor((point.timestamp - from) / bucketMs), point);
       cursor.continue();
     };
   });
   const points = [...buckets.values()].sort((a, b) => a.timestamp - b.timestamp).slice(-safeMax);
-  const [socRows, connectionRows, chargeRows] = await Promise.all([
+  const [socRows, chargeRows] = await Promise.all([
     readRange<SocRow>("socEvents", "deviceTimestamp", deviceKey, from, to),
-    readRange<ConnectionRow>("connectionEvents", "deviceTimestamp", deviceKey, from, to),
     readRange<ChargeRow>("chargeSessions", "deviceTimestamp", deviceKey, from, to),
   ]);
   return {
     apiVersion: 1, from, to, bucketMs, sourceCount, pointCount: points.length, points,
+    periodSummary: summary.finish(),
+    periodCellDiagnostics: cellDiagnostics?.finish(),
     socEvents: socRows.map(({ id: _id, deviceKey: _deviceKey, ...event }) => event),
-    connectionEvents: connectionRows.map(({ id: _id, deviceKey: _deviceKey, ...event }) => event),
+    connectionEvents: connectionRows.filter(event=>event.timestamp>=from).map(({ id: _id, deviceKey: _deviceKey, ...event }) => event),
     chargeSessions: chargeRows.map(({ id: _id, sourceId, deviceKey: _deviceKey, ...session }) => ({ ...session, id: sourceId })),
   };
 }

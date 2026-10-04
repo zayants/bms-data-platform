@@ -16,7 +16,7 @@ describe("gateway connection health",()=>{
   beforeEach(()=>{
     vi.useFakeTimers();vi.setSystemTime(100000);
     vi.stubGlobal("window",globalThis);vi.stubGlobal("EventSource",FakeEvents);
-    vi.stubGlobal("fetch",vi.fn().mockResolvedValue({ok:true,status:200,json:async()=>({compatibilityId:2})}));
+    vi.stubGlobal("fetch",vi.fn().mockResolvedValue({ok:true,status:200,json:async()=>({compatibilityId:3})}));
     received.mockClear();online.mockClear();
     client=new GatewayClient("http://phone",received,online);
   });
@@ -33,14 +33,14 @@ describe("gateway connection health",()=>{
     online.mockClear();await vi.advanceTimersByTimeAsync(6000);
     expect(online).not.toHaveBeenCalledWith(false);
     await vi.advanceTimersByTimeAsync(3000);expect(online).toHaveBeenLastCalledWith(false);
-    vi.mocked(fetch).mockResolvedValue({ok:true,status:200,json:async()=>({compatibilityId:2})} as Response);
+    vi.mocked(fetch).mockResolvedValue({ok:true,status:200,json:async()=>({compatibilityId:3})} as Response);
     await vi.advanceTimersByTimeAsync(3000);expect(online).toHaveBeenLastCalledWith(true);
   });
   it("ignores an in-flight response after stopping the client",async()=>{
     let resolve!:(response:Response)=>void;
     vi.mocked(fetch).mockReturnValue(new Promise(r=>{resolve=r;}));
     client.start();client.stop();
-    resolve({ok:true,json:async()=>({compatibilityId:2})} as Response);
+    resolve({ok:true,json:async()=>({compatibilityId:3})} as Response);
     await vi.advanceTimersByTimeAsync(1);expect(received).not.toHaveBeenCalled();
   });
 });

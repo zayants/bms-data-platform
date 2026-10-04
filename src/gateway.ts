@@ -86,23 +86,25 @@ export async function fetchPulseResistanceStatus(
   return response.json() as Promise<PulseResistanceTestStatus>;
 }
 
-export async function fetchPulseResistanceHistory(baseUrl: string, limit = 200): Promise<PulseResistanceHistoryResponse> {
+export async function fetchPulseResistanceHistory(baseUrl: string, limit = 200, signal?: AbortSignal): Promise<PulseResistanceHistoryResponse> {
   const query = new URLSearchParams({ limit: String(Math.max(1, Math.min(500, Math.round(limit)))) });
-  const response = await fetch(addClientCompatibility(`${normalizeGatewayUrl(baseUrl)}/api/v1/diagnostics/pulse-resistance/history?${query}`), { cache: "no-store" });
+  const response = await fetch(addClientCompatibility(`${normalizeGatewayUrl(baseUrl)}/api/v1/diagnostics/pulse-resistance/history?${query}`), { cache: "no-store",signal });
   if (!response.ok) throw new Error(`Pulse resistance history HTTP ${response.status}`);
   return response.json() as Promise<PulseResistanceHistoryResponse>;
 }
 
 export async function startPulseResistanceTest(
   baseUrl: string,
-  options: { targetSoc: number; socTolerance: number; minimumCurrent: number },
+  options: { targetSoc: number; socTolerance: number; minimumCurrent: number; controlCode: string },
 ): Promise<PulseResistanceTestStatus> {
   const query = new URLSearchParams({
     targetSoc: String(Math.round(options.targetSoc)),
     socTolerance: String(Math.round(options.socTolerance)),
     minimumCurrent: String(options.minimumCurrent),
   });
-  const response = await fetch(addClientCompatibility(`${normalizeGatewayUrl(baseUrl)}/api/v1/diagnostics/pulse-resistance/start?${query}`), { method: "POST", cache: "no-store" });
+  const response = await fetch(addClientCompatibility(`${normalizeGatewayUrl(baseUrl)}/api/v1/diagnostics/pulse-resistance/start?${query}`), {
+    method: "POST", cache: "no-store", headers: { "X-BMS-Control-Code": options.controlCode },
+  });
   const body = await response.json() as PulseResistanceTestStatus;
   if (!response.ok) throw Object.assign(new Error(`HTTP ${response.status}`), { status: body });
   return body;
