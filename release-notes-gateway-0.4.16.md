@@ -1,8 +1,14 @@
-# BMS Gateway 0.4.16 — Telegram requests and native phone viewer
+# BMS Data Platform 0.7.44 + Android Gateway 0.4.16 — Telegram and native phone viewer
 
 ## English
 
-**Android gateway update. Compatible Windows monitor: [0.7.44](https://github.com/zayants/bms-data-platform/releases/download/v0.7.44/BMS-Data-Platform-0.7.44-Windows-x64.zip).** Update the APK without uninstalling the old app to preserve history and settings. This release contains the phone update; the Windows package is available at the link above.
+**Both compatible components are included in this release:**
+
+- [BMS-Gateway-0.4.16-Android.apk](https://github.com/zayants/bms-data-platform/releases/download/gateway-v0.4.16/BMS-Gateway-0.4.16-Android.apk) — Android phone gateway with Telegram requests.
+- [BMS-Data-Platform-0.7.44-Windows-x64.zip](https://github.com/zayants/bms-data-platform/releases/download/gateway-v0.4.16/BMS-Data-Platform-0.7.44-Windows-x64.zip) — compatible Windows x64 monitor, the same verified 0.7.44 package.
+- `SHA256SUMS.txt` — checksums of both application files.
+
+Update the APK without uninstalling the old app to preserve history and settings. Close the previous Windows monitor, extract the entire ZIP and run **BMS Data Platform.exe**. Telegram runs on the phone; the computer can be off.
 
 ### Telegram data on request
 
@@ -25,7 +31,13 @@ Android 8.0+. The APK uses the existing release signing certificate. Release ass
 
 ## Русский
 
-**Обновление телефона-шлюза. Совместимая компьютерная часть: [0.7.44 для Windows](https://github.com/zayants/bms-data-platform/releases/download/v0.7.44/BMS-Data-Platform-0.7.44-Windows-x64.zip).** Устанавливайте APK поверх предыдущего приложения, без удаления: так сохранятся история и настройки. В этом релизе находится обновление телефона, Windows-архив доступен по ссылке выше.
+**В этом релизе находятся обе совместимые части:**
+
+- [BMS-Gateway-0.4.16-Android.apk](https://github.com/zayants/bms-data-platform/releases/download/gateway-v0.4.16/BMS-Gateway-0.4.16-Android.apk) — телефон-шлюз с запросами Telegram.
+- [BMS-Data-Platform-0.7.44-Windows-x64.zip](https://github.com/zayants/bms-data-platform/releases/download/gateway-v0.4.16/BMS-Data-Platform-0.7.44-Windows-x64.zip) — совместимая компьютерная часть, тот же проверенный Windows-архив 0.7.44.
+- `SHA256SUMS.txt` — контрольные суммы обоих файлов приложения.
+
+Устанавливайте APK поверх предыдущего приложения, без удаления: так сохранятся история и настройки. Закройте предыдущую Windows-программу, распакуйте ZIP полностью и запустите **BMS Data Platform.exe**. Telegram работает на телефоне; компьютер может быть выключен.
 
 ### Данные Telegram по запросу
 
