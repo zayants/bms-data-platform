@@ -2,7 +2,7 @@
 
 Read-only monitoring for JK/Jikong BMS. An Android phone works as the Bluetooth gateway and local logger; the Windows dashboard provides a large-screen view, history and diagnostics over the local Wi-Fi network.
 
-**Android Gateway 0.4.16 · Windows Monitor 0.7.44** · [Download Android APK](https://github.com/zayants/bms-data-platform/releases/download/gateway-v0.4.16/BMS-Gateway-0.4.16-Android.apk) · [Download Windows](https://github.com/zayants/bms-data-platform/releases/download/v0.7.44/BMS-Data-Platform-0.7.44-Windows-x64.zip) · [Gateway release notes](https://github.com/zayants/bms-data-platform/releases/tag/gateway-v0.4.16) · [English user manual (PDF)](docs/manuals/BMS_Data_Platform_User_Manual_EN_v0.7.35.pdf) · [Русское руководство (PDF)](docs/manuals/BMS_Data_Platform_User_Manual_RU_v0.7.35.pdf)
+**Android Gateway 0.4.17 · Windows Monitor 0.7.45** · [Download Android APK](https://github.com/zayants/bms-data-platform/releases/download/gateway-v0.4.17/BMS-Gateway-0.4.17-Android.apk) · [Download Windows](https://github.com/zayants/bms-data-platform/releases/download/gateway-v0.4.17/BMS-Data-Platform-0.7.45-Windows-x64.zip) · [Gateway release notes](https://github.com/zayants/bms-data-platform/releases/tag/gateway-v0.4.17) · [English user manual (PDF)](docs/manuals/BMS_Data_Platform_User_Manual_EN_v0.7.35.pdf) · [Русское руководство (PDF)](docs/manuals/BMS_Data_Platform_User_Manual_RU_v0.7.35.pdf)
 
 ![Desktop overview](screenshots/desktop-overview.png)
 
@@ -14,15 +14,15 @@ The phone stays near the battery, maintains the BLE connection, and records tele
 
 - **Telegram on request:** choose one or several parameters with inline buttons, see the selection marked with ✅, then tap **Get in chat**. Available data includes cell voltages, SOC, current, power, both temperature channels, MOS permissions, alarms, capacity and BMS thresholds.
 - **Graphs in Telegram:** request PNG charts for 1 hour, 24 hours or 7 days. Each parameter has its own scale; missing intervals are left disconnected. Requires recorded history on the gateway phone.
-- **Native phone-to-phone monitoring:** connect the leading phone to the BMS, tap **Show QR for another phone**, then scan it inside BMS Gateway on the second phone. The second phone automatically becomes a Wi-Fi viewer with the normal app dashboard.
+- **Native phone-to-phone monitoring:** connect the leading phone to the BMS, tap **Show QR for another phone**, then scan it inside BMS Gateway on the second phone. The second phone verifies the gateway before becoming a Wi-Fi viewer with the normal app dashboard.
 - Optional Telegram sends selected telemetry through Telegram servers. It needs a dedicated bot, a personal Chat ID and Internet on the gateway phone; a running computer is not required. The new Telegram delivery and camera/phone-pair flow still need field testing on real devices.
 
 [Telegram setup and limitations](docs/TELEGRAM.md) · [Two-phone setup](docs/PHONE-VIEWER.md)
 
 ## Included
 
-- **BMS Gateway 0.4.16 (Android 8.0+)** — BMS scanning and manual selection, live telemetry, automatic reconnect, up to 32 cells, local history, CSV export, local Wi-Fi API, Telegram requests, a native following-phone viewer and separately armed active-test records.
-- **BMS Data Platform 0.7.44 (Windows x64)** — overview, energy flow, configurable history charts, incremental phone-to-PC history synchronisation, separate local battery profiles and long-term cell diagnostics.
+- **BMS Gateway 0.4.17 (Android 8.0+)** — BMS scanning and manual selection, live telemetry, automatic reconnect, up to 32 cells, local history, CSV export, local Wi-Fi API, Telegram requests, a native following-phone viewer and separately armed active-test records.
+- **BMS Data Platform 0.7.45 (Windows x64)** — overview, energy flow, configurable history charts, incremental phone-to-PC history synchronisation, separate local battery profiles and long-term cell diagnostics.
 - Complete English, Ukrainian and Russian interfaces.
 
 ## Screenshots
@@ -57,11 +57,11 @@ New in 0.7.44 / Gateway 0.4.13: a built-in guide covering 38 features in English
 
 The current guide is available inside Settings or from the book button, and as text in [English](docs/FEATURES_AND_USAGE_EN_v0.7.44.md), [Українська](docs/FEATURES_AND_USAGE_UK_v0.7.44.md) and [Русский](docs/FEATURES_AND_USAGE_RU_v0.7.44.md). The illustrated PDF manuals below cover 0.7.35, not all newly added features.
 
-- [Android Gateway 0.4.16 APK](https://github.com/zayants/bms-data-platform/releases/download/gateway-v0.4.16/BMS-Gateway-0.4.16-Android.apk)
-- [Windows Monitor 0.7.44 x64](https://github.com/zayants/bms-data-platform/releases/download/v0.7.44/BMS-Data-Platform-0.7.44-Windows-x64.zip)
+- [Android Gateway 0.4.17 APK](https://github.com/zayants/bms-data-platform/releases/download/gateway-v0.4.17/BMS-Gateway-0.4.17-Android.apk)
+- [Windows Monitor 0.7.45 x64](https://github.com/zayants/bms-data-platform/releases/download/gateway-v0.4.17/BMS-Data-Platform-0.7.45-Windows-x64.zip)
 - [English user manual (PDF)](docs/manuals/BMS_Data_Platform_User_Manual_EN_v0.7.35.pdf)
 - [Russian user manual (PDF)](docs/manuals/BMS_Data_Platform_User_Manual_RU_v0.7.35.pdf)
-- [Latest Android release and instructions](https://github.com/zayants/bms-data-platform/releases/tag/gateway-v0.4.16)
+- [Latest Android release and instructions](https://github.com/zayants/bms-data-platform/releases/tag/gateway-v0.4.17)
 
 ---
 
@@ -69,13 +69,13 @@ The current guide is available inside Settings or from the book button, and as t
 
 **BMS Data Platform** — система мониторинга JK/Jikong BMS только для чтения. Телефон находится рядом с аккумулятором, поддерживает Bluetooth-связь и записывает историю. Компьютер, планшет или телевизор в той же Wi-Fi-сети отображает данные через браузер или Windows-монитор.
 
-**Телефон-шлюз 0.4.16 · Windows-монитор 0.7.44** · [Скачать APK](https://github.com/zayants/bms-data-platform/releases/download/gateway-v0.4.16/BMS-Gateway-0.4.16-Android.apk) · [Скачать Windows](https://github.com/zayants/bms-data-platform/releases/download/v0.7.44/BMS-Data-Platform-0.7.44-Windows-x64.zip) · [Новый релиз шлюза](https://github.com/zayants/bms-data-platform/releases/tag/gateway-v0.4.16) · [Полное руководство на русском (PDF)](docs/manuals/BMS_Data_Platform_User_Manual_RU_v0.7.35.pdf) · [English manual (PDF)](docs/manuals/BMS_Data_Platform_User_Manual_EN_v0.7.35.pdf)
+**Телефон-шлюз 0.4.17 · Windows-монитор 0.7.45** · [Скачать APK](https://github.com/zayants/bms-data-platform/releases/download/gateway-v0.4.17/BMS-Gateway-0.4.17-Android.apk) · [Скачать Windows](https://github.com/zayants/bms-data-platform/releases/download/gateway-v0.4.17/BMS-Data-Platform-0.7.45-Windows-x64.zip) · [Новый релиз шлюза](https://github.com/zayants/bms-data-platform/releases/tag/gateway-v0.4.17) · [Полное руководство на русском (PDF)](docs/manuals/BMS_Data_Platform_User_Manual_RU_v0.7.35.pdf) · [English manual (PDF)](docs/manuals/BMS_Data_Platform_User_Manual_EN_v0.7.35.pdf)
 
 ### Новое: запросы Telegram и ведомый телефон
 
 - **Выбор параметров в Telegram:** кнопки с отметкой ✅ позволяют выбрать один или несколько параметров. Кнопка **«Получить в чат»** отправляет выбранные значения: напряжения ячеек, SOC, ток, мощность, оба датчика температуры, разрешения MOS, аварии, ёмкость и пороги BMS.
 - **Графики картинкой:** за час, сутки или неделю, с отдельными шкалами параметров и разрывами при отсутствии данных. Нужна записанная история на телефоне-шлюзе.
-- **Второй телефон как экран приложения:** ведущий подключается к BMS, показывает QR, а второй сканирует его внутри BMS Gateway и автоматически становится ведомым по Wi-Fi.
+- **Второй телефон как экран приложения:** ведущий подключается к BMS, показывает QR, а второй сканирует его внутри BMS Gateway и становится ведомым по Wi-Fi после проверки шлюза.
 - Для Telegram нужен отдельный бот, личный Chat ID и Интернет на телефоне. Компьютер может быть выключен. Функция включается пользователем и передаёт выбранные данные через серверы Telegram. Доставку Telegram и работу камеры/пары телефонов ещё нужно проверить на реальных устройствах.
 
 [Настройка Telegram](docs/TELEGRAM.md) · [Подключение второго телефона](docs/PHONE-VIEWER.md)
@@ -86,8 +86,8 @@ The current guide is available inside Settings or from the book button, and as t
 
 Актуальное руководство открывается в настройках или кнопкой с книгой. Текстовые версии: [Русский](docs/FEATURES_AND_USAGE_RU_v0.7.44.md), [Українська](docs/FEATURES_AND_USAGE_UK_v0.7.44.md), [English](docs/FEATURES_AND_USAGE_EN_v0.7.44.md). PDF ниже подготовлены для 0.7.35 и не описывают все новые функции.
 
-- **BMS Gateway 0.4.16 для Android 8.0+** — поиск и ручной выбор BMS, текущие параметры, автопереподключение, до 32 ячеек, локальная история, экспорт CSV, локальный Wi-Fi API, запросы Telegram, ведомый телефон и отдельно разрешаемые активные тесты.
-- **BMS Data Platform 0.7.44 для Windows x64** — обзор батареи, поток энергии, графики истории, дозагрузка данных с телефона, отдельные профили аккумуляторов и долговременная диагностика ячеек.
+- **BMS Gateway 0.4.17 для Android 8.0+** — поиск и ручной выбор BMS, текущие параметры, автопереподключение, до 32 ячеек, локальная история, экспорт CSV, локальный Wi-Fi API, запросы Telegram, ведомый телефон и отдельно разрешаемые активные тесты.
+- **BMS Data Platform 0.7.45 для Windows x64** — обзор батареи, поток энергии, графики истории, дозагрузка данных с телефона, отдельные профили аккумуляторов и долговременная диагностика ячеек.
 - Полностью переведённые интерфейсы: русский, английский и украинский.
 
 ### Подключение
@@ -104,10 +104,10 @@ The current guide is available inside Settings or from the book button, and as t
 
 ### Скачать
 
-- [APK для телефона 0.4.16](https://github.com/zayants/bms-data-platform/releases/download/gateway-v0.4.16/BMS-Gateway-0.4.16-Android.apk)
-- [Windows-монитор 0.7.44 x64](https://github.com/zayants/bms-data-platform/releases/download/v0.7.44/BMS-Data-Platform-0.7.44-Windows-x64.zip)
+- [APK для телефона 0.4.17](https://github.com/zayants/bms-data-platform/releases/download/gateway-v0.4.17/BMS-Gateway-0.4.17-Android.apk)
+- [Windows-монитор 0.7.45 x64](https://github.com/zayants/bms-data-platform/releases/download/gateway-v0.4.17/BMS-Data-Platform-0.7.45-Windows-x64.zip)
 - [Полное руководство на русском (PDF)](docs/manuals/BMS_Data_Platform_User_Manual_RU_v0.7.35.pdf)
 - [Полное руководство на английском (PDF)](docs/manuals/BMS_Data_Platform_User_Manual_EN_v0.7.35.pdf)
-- [Новый релиз Android с Telegram](https://github.com/zayants/bms-data-platform/releases/tag/gateway-v0.4.16)
+- [Новый релиз Android с Telegram](https://github.com/zayants/bms-data-platform/releases/tag/gateway-v0.4.17)
 
 Проект находится в публичном тестировании. Если ваша BMS не подключается, сообщите модель, прошивку, имя Bluetooth-устройства и версию Android.

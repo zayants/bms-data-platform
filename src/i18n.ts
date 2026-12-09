@@ -3,7 +3,7 @@ export const languages = [
 ] as const;
 
 export type Language = typeof languages[number][0];
-export const APP_VERSION = "0.7.44";
+export const APP_VERSION = "0.7.45";
 
 const en = {
   qualityTitle:"DIAGNOSTIC DATA QUALITY",

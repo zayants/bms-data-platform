@@ -21,15 +21,22 @@ app.on("second-instance", () => {
 function startWebServer() {
   return new Promise((resolve, reject) => {
     webServer = http.createServer((req, res) => {
-    const requestPath = decodeURIComponent((req.url || "/").split("?")[0]);
-    const relative = requestPath === "/" ? "index.html" : requestPath.replace(/^\/+/, "");
-    const candidate = path.resolve(webRoot, relative);
-    const safe = candidate.startsWith(webRoot + path.sep) ? candidate : path.join(webRoot, "index.html");
-    const file = fs.existsSync(safe) && fs.statSync(safe).isFile() ? safe : path.join(webRoot, "index.html");
-    const ext = path.extname(file);
-    const types = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".woff2": "font/woff2" };
-    res.writeHead(200, { "Content-Type": types[ext] || "application/octet-stream" });
-    fs.createReadStream(file).pipe(res);
+      let requestPath;
+      try {
+        requestPath = decodeURIComponent((req.url || "/").split("?")[0]);
+      } catch {
+        res.writeHead(400, { "Content-Type": "text/plain; charset=utf-8" });
+        res.end("Invalid request URL");
+        return;
+      }
+      const relative = requestPath === "/" ? "index.html" : requestPath.replace(/^\/+/, "");
+      const candidate = path.resolve(webRoot, relative);
+      const safe = candidate.startsWith(webRoot + path.sep) ? candidate : path.join(webRoot, "index.html");
+      const file = fs.existsSync(safe) && fs.statSync(safe).isFile() ? safe : path.join(webRoot, "index.html");
+      const ext = path.extname(file);
+      const types = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".woff2": "font/woff2" };
+      res.writeHead(200, { "Content-Type": types[ext] || "application/octet-stream" });
+      fs.createReadStream(file).pipe(res);
     });
     webServer.once("error", reject);
     webServer.listen(4174, "0.0.0.0", () => {
